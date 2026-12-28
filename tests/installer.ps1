@@ -47,3 +47,6 @@ try {
 } finally {
     Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
 }
+
+# The last check expects the installer to fail, so its exit code must not become ours.
+exit 0
