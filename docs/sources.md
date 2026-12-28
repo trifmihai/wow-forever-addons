@@ -15,6 +15,10 @@ Checked on 2026-12-28 against [Blizzard's interface code](https://github.com/Get
 | `ReloadUI`, `InCombatLockdown` | `Blizzard_SharedXML/InterfaceUtil.lua`, `Blizzard_APIDocumentationGenerated/RestrictedActionsDocumentation.lua` | Same |
 | Button `UIPanelButtonTemplate` | `Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml` | Same |
 | Icon `inv_misc_enggizmos_19` | `Blizzard_Collections/Classic/Blizzard_Wardrobe.lua` | Same |
+| The minimap's zoom steps are fixed: an add-on can only pick one (`GetZoomLevels`, `SetZoom`) and read its reach (`C_Minimap.GetViewRadius`) | `Blizzard_Minimap/Mainline/Minimap.lua`, `Blizzard_APIDocumentationGenerated/MinimapFrameAPIDocumentation.lua`, `MinimapDocumentation.lua` | These functions are the same |
+| Laying a zone map over the minimap at the right scale, with its round mask | `Blizzard_HybridMinimap/Blizzard_HybridMinimap.lua` and `.xml` | Same |
+| Zone map tiles and explored areas, `GetPlayerMapPosition`, `GetMapWorldSize`, `GetMapRectOnMap` | `Blizzard_SharedMapDataProviders/MapExplorationDataProvider.lua`, `Blizzard_APIDocumentationGenerated/MapDocumentation.lua` | Same |
+| `GetPlayerFacing` (can be nil), icon `inv_misc_spyglass_03`, `Interface\Minimap\MinimapArrow` | `Blizzard_APIDocumentationGenerated/PlayerScriptDocumentation.lua` | `GetPlayerFacing` is the same; the pictures were checked in the live build only |
 
 Rules: [Blizzard's add-on policy](https://us.forums.blizzard.com/en/wow/t/ui-add-on-development-policy/24534).
 

@@ -37,7 +37,15 @@ Do this once with OneForAll on, then once with it off.
    - Turn it on again, but start a fight before reloading. The button is grey until the fight ends.
    - In the game's AddOns list, another character still has its own setting.
    - Without ForeverLink installed, the switch is grey and says so.
-9. Log out. Open `Logs\taint.log` in the game's `_forever_` folder and search for `ForeverComfort`.
+9. Check the wider minimap outdoors, with other minimap add-ons off:
+   - Scroll out to the game's limit, then keep scrolling. The view grows in steps up to the slider's limit, and the round border stays on top.
+   - Compare it with the world map: you are in the same place, the arrow points the right way, and it follows you smoothly while you run.
+   - Tracking dots and pins from other add-ons are hidden, not shown in the wrong place. Buttons around the edge still work.
+   - Scroll in again. The game's own minimap and its dots return.
+   - Cross a zone border, enter a building, then a dungeon. Nothing is black for more than a moment, and the dungeon shows the game's own minimap.
+   - Fight while it is zoomed out, then `/reload`. It comes back at the same zoom.
+   - Turn on Rotate Minimap in Edit Mode. The game's own minimap returns, and the window says why.
+10. Log out. Open `Logs\taint.log` in the game's `_forever_` folder and search for `ForeverComfort`.
 
 ## Pass
 

@@ -63,6 +63,7 @@ local function start(options)
     InCombatLockdown = function() return game.combat == true end
     ReloadUI = function() game.reloads = game.reloads + 1 end
     IsPlayerMoving = function() return game.moving end
+    GetCVarBool = function(name) return name == "rotateMinimap" and game.rotating == true end
     CreateFrame = function()
         local frame = newFrame()
         table.insert(game.frames, frame)
@@ -77,7 +78,7 @@ local function start(options)
     end
 
     game.addon = {}
-    for _, file in ipairs({ "Settings", "Coexistence", "Fade", "WorldMap", "ForeverLink" }) do
+    for _, file in ipairs({ "Settings", "Coexistence", "Fade", "WorldMap", "MinimapZoom", "ForeverLink" }) do
         assert(loadfile(folder .. file .. ".lua"))("ForeverComfort", game.addon)
     end
     game.saved = options.saved or {}
@@ -306,6 +307,189 @@ test("ForeverLink says why when a reload would not help", function()
     assert(setting.status():find("can't load") and not setting.button.shown())
 end)
 
+-- A minimap 200 across whose furthest view is 250 yards, in a zone of 4000 yards that fills
+-- the top left quarter of its continent. The player stands at 50, 25 in the zone.
+local function wideMinimap(options)
+    options = options or {}
+    local game = start(options)
+    game.bestMap, game.position = 10, { 0.5, 0.25 }
+    Enum.UIMapType = { Continent = 2, Zone = 3 }
+    GetPlayerFacing = function() return 1 end
+    C_Minimap = { GetViewRadius = function() return 250 end }
+    C_MapExplorationInfo = { GetExploredMapTextures = function(id)
+        return id == 10 and { { textureWidth = 300, textureHeight = 100, offsetX = 40, offsetY = 60, fileDataIDs = { 1, 2 } } }
+    end }
+    C_Map = {
+        GetBestMapForUnit = function() return game.bestMap end,
+        GetPlayerMapPosition = function(id)
+            assert(id, "a position needs a map")
+            return game.position and { GetXY = function() return game.position[1], game.position[2] end }
+        end,
+        GetMapArtLayers = function() return { { layerWidth = 1000, layerHeight = 500, tileWidth = 256, tileHeight = 256 } } end,
+        GetMapArtLayerTextures = function() return { 1, 2, 3, 4, 5, 6, 7, 8 } end,
+        GetMapWorldSize = function(id) return id == 10 and 4000 or 8000 end,
+        GetMapInfo = function(id) return { mapID = id, mapType = id == 10 and 3 or 2, parentMapID = id == 10 and 1 or 0 } end,
+        GetMapRectOnMap = function() return 0, 0.5, 0, 0.5 end,
+    }
+    local created = {}
+    local kind = {}
+    kind.__index = function(_, key) return kind[key] or function() end end
+    local function new(parent)
+        local object = setmetatable({ shown = true, scripts = {}, parent = parent }, kind)
+        table.insert(created, object)
+        return object
+    end
+    function kind:Show() self.shown = true end
+    function kind:Hide() self.shown = false end
+    function kind:SetShown(shown) self.shown = shown end
+    function kind:SetScript(name, handler) self.scripts[name] = handler end
+    function kind:HookScript(name, handler) self.scripts[name] = handler end
+    function kind:SetScale(scale) self.scale = scale end
+    function kind:SetPoint(_, ...) self.point = { ... } end
+    function kind:SetSize(width, height) self.size = { width, height } end
+    function kind:SetTexCoord(...) self.coords = { ... } end
+    function kind:CreateTexture() return new(self) end
+    function kind:CreateMaskTexture() return new(self) end
+    CreateFrame = function(_, _, parent) return new(parent) end
+
+    local map = new()
+    map.zoom = options.zoom or 0
+    function map.GetZoom() return map.zoom end
+    function map.SetZoom(_, zoom) map.zoom = zoom end
+    function map.GetWidth() return 200 end
+    function map.GetFrameLevel() return 5 end
+    game.minimap, game.minimapSaved = map, options.minimapSaved or {}
+    game.addon.MinimapZoom.Start(map, game.minimapSaved)
+    game.wideDriver, game.view = created[2], created[3]
+    game.continent, game.zone = created[6], created[7]
+    game.created = created
+
+    function game.frame() -- luacheck: ignore self
+        if game.wideDriver.shown then game.wideDriver.scripts.OnUpdate(game.wideDriver, 1) end
+    end
+    -- One notch: the game's own handler runs first and stops at zoom 0.
+    function game.wheel(delta)
+        map.zoom = math.max(0, map.zoom + delta)
+        map.scripts.OnMouseWheel(map, delta)
+        game.frame()
+    end
+    return game
+end
+
+test("scrolling out goes past the game's furthest zoom, up to the chosen limit", function()
+    local game = wideMinimap({ zoom = 1, saved = { minimapReach = 200 } })
+    game.wheel(-1)
+    assert(not game.view.shown, "the game's own last step comes first")
+    game.wheel(-1)
+    assert(game.view.shown)
+    near(game.minimapSaved.minimapReach, 1.25)
+    for _ = 1, 10 do game.wheel(-1) end
+    near(game.minimapSaved.minimapReach, 2, "the limit")
+end)
+
+test("the wider map has the right scale and is centred on the player", function()
+    local game = wideMinimap({ saved = { minimapReach = 200 } })
+    for _ = 1, 10 do game.wheel(-1) end
+    -- 200 units for 2 x 500 yards is 0.2 a yard, and a zone pixel is 4 yards.
+    near(game.zone.scale, 0.8)
+    near(game.zone.point[3], -500)
+    near(game.zone.point[4], 125)
+    -- The same place on the continent: 25, 12.5 at 8 yards a pixel.
+    near(game.continent.scale, 1.6)
+    near(game.continent.point[3], -250)
+    near(game.continent.point[4], 62.5)
+end)
+
+test("explored areas are cut from their files correctly", function()
+    local game = wideMinimap()
+    game.wheel(-1)
+    local last
+    for _, object in ipairs(game.created) do
+        if object.parent == game.zone and object.coords then last = object end
+    end
+    assert(last.size[1] == 44 and last.size[2] == 100)
+    near(last.coords[2], 44 / 64)
+    near(last.coords[4], 100 / 128)
+    assert(last.point[1] == 296 and last.point[2] == -60)
+end)
+
+test("scrolling back in returns to the game's own minimap step by step", function()
+    local game = wideMinimap()
+    game.wheel(-1)
+    game.wheel(-1)
+    game.wheel(1)
+    assert(game.view.shown and game.minimap.zoom == 0)
+    game.wheel(1)
+    assert(not game.view.shown and game.minimap.zoom == 0 and game.minimapSaved.minimapReach == nil)
+    game.wheel(1)
+    assert(game.minimap.zoom == 1, "then the game's own zoom")
+end)
+
+test("the game's zoom button and our switch both end the wider view", function()
+    local game = wideMinimap()
+    game.wheel(-1)
+    game.minimap.zoom = 1
+    game.frame()
+    assert(not game.view.shown and not game.wideDriver.shown)
+    game = wideMinimap()
+    game.wheel(-1)
+    game.addon.Settings.Set("minimapWide", false)
+    assert(not game.view.shown and not game.wideDriver.shown)
+    game.wheel(-1)
+    assert(not game.view.shown)
+end)
+
+test("a lower limit applies at once", function()
+    local game = wideMinimap()
+    for _ = 1, 10 do game.wheel(-1) end
+    near(game.minimapSaved.minimapReach, 4)
+    game.addon.Settings.Set("minimapReach", 150)
+    near(game.minimapSaved.minimapReach, 1.5)
+end)
+
+test("the game's minimap comes back where there is no position, then the wide view returns", function()
+    local game = wideMinimap()
+    game.wheel(-1)
+    local position = game.position
+    game.position = nil
+    game.frame()
+    assert(not game.view.shown)
+    game.position, game.bestMap = position, nil
+    game.frame()
+    assert(not game.view.shown)
+    game.bestMap = 10
+    game.frame()
+    assert(game.view.shown)
+    game.wideDriver.scripts.OnEvent()
+    game.frame()
+    assert(game.view.shown, "still there after exploring")
+end)
+
+test("a rotating minimap is left alone, and the window says why", function()
+    local game = wideMinimap()
+    game.rotating = true
+    game.wheel(-1)
+    assert(not game.view.shown)
+    local setting = game.addon.Settings.categories[2].settings[1]
+    assert(setting.key == "minimapWide" and setting.status():find("Rotate Minimap"))
+end)
+
+test("the wider view is remembered, and damaged values are ignored", function()
+    local game = wideMinimap({ minimapSaved = { minimapReach = 3 } })
+    game.frame()
+    assert(game.view.shown and game.minimapSaved.minimapReach == 3)
+    near(wideMinimap({ minimapSaved = { minimapReach = 90 } }).minimapSaved.minimapReach, 4)
+    assert(wideMinimap({ minimapSaved = { minimapReach = "far" } }).minimapSaved.minimapReach == nil)
+end)
+
+test("the wider minimap starts off next to another add-on that does it, but not next to OpenMap itself", function()
+    local companion = { name = "OpenMap_MiniMap", title = "OpenMap - MiniMap", loaded = true }
+    local game = start({ addons = { companion } })
+    assert(game.addon.Settings.Get("minimapWide") == false)
+    assert(game.addon.Settings.categories[2].settings[1].warning():find("OpenMap MiniMap"))
+    assert(start({ addons = { { name = "OpenMap", loaded = true } } }).addon.Settings.Get("minimapWide") == true)
+end)
+
 -- Loads the whole add-on in .toc order and uses its window. The stand-in frames accept
 -- any method, so this finds broken logic but not misspelt game functions.
 test("the window opens, searches, switches and closes", function()
@@ -357,7 +541,10 @@ test("the window opens, searches, switches and closes", function()
     strtrim = function(text) return text:match("^%s*(.-)%s*$") end
     SettingsCheckboxMixin = { Event = {} }
     MinimalSliderWithSteppersMixin = { Event = {}, Label = { Right = 2 } }
-    WorldMapFrame = new()
+    WorldMapFrame, Minimap = new(), new()
+    function Minimap.GetZoom() return 0 end
+    function Minimap.GetFrameLevel() return 5 end
+    function widget.CreateMaskTexture() return new() end
     EventUtil = { ContinueOnAddOnLoaded = function(_, callback) callback() end }
     ForeverComfortDB, ForeverComfortCharDB = nil, nil
 
@@ -384,7 +571,7 @@ test("the window opens, searches, switches and closes", function()
     local window = find("DefaultPanelTemplate")[1]
     assert(window.shown, "opens")
     local sliders = find("MinimalSliderWithSteppersTemplate")
-    assert(#sliders == 2 and sliders[1].enabled)
+    assert(#sliders == 3 and sliders[1].enabled)
 
     find("SettingsCheckboxTemplate")[1].callbacks[1](nil, false)
     assert(ForeverComfortDB.mapFade == false, "the switch is saved")
@@ -402,11 +589,11 @@ test("the window opens, searches, switches and closes", function()
     for _, object in ipairs(created) do
         if object.scripts.OnClick and not object.template then table.insert(categories, object) end
     end
-    categories[2].scripts.OnClick(categories[2])
+    categories[3].scripts.OnClick(categories[3])
     assert(shows("Connections"), "switches category")
     local icons = 0
     for _, object in ipairs(created) do
-        if object.texture == game.addon.Settings.categories[2].icon then icons = icons + 1 end
+        if object.texture == game.addon.Settings.categories[3].icon then icons = icons + 1 end
     end
     assert(icons == 2, "the heading shows the category's own icon")
     local reload = find("UIPanelButtonTemplate")[1]
@@ -421,7 +608,7 @@ test("the window opens, searches, switches and closes", function()
     assert(reload.enabled)
     reload.scripts.OnClick(reload)
     assert(game.reloads == 1, "reloads on a click")
-    find("SettingsCheckboxTemplate")[2].callbacks[1](nil, false)
+    find("SettingsCheckboxTemplate")[3].callbacks[1](nil, false)
     assert(link.on.me == false and not reload.shown, "off again, so nothing to reload")
     assert(ForeverComfortDB.foreverLink == nil, "no second copy of the state")
 
