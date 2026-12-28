@@ -1,0 +1,279 @@
+-- Runs every add-on file against small stand-ins for the game. Usage: lua5.1 tests/run.lua
+local folder = "addons/QualityOfLife/"
+local failures, passed = 0, 0
+
+local function test(name, run)
+    local ok, message = pcall(run)
+    if ok then passed = passed + 1 else
+        failures = failures + 1
+        print("FAILED " .. name .. "\n  " .. tostring(message))
+    end
+end
+
+local function near(actual, expected, what)
+    if math.abs(actual - expected) > 0.01 then
+        error(("%s: expected %s, got %s"):format(what or "value", expected, actual), 2)
+    end
+end
+
+local function newFrame()
+    local frame = { shown = true, scripts = {}, alpha = 1 }
+    function frame:Show() self.shown = true end
+    function frame:Hide() self.shown = false end
+    function frame:IsShown() return self.shown end
+    function frame:SetScript(name, handler) self.scripts[name] = handler end
+    function frame:HookScript(name, handler) self.scripts[name] = handler end
+    function frame:SetAlpha(alpha) self.alpha = alpha end
+    function frame:IsMouseOver() return self.hovered == true end
+    return frame
+end
+
+-- A fresh game: installed add-ons, an open or closed map, and the add-on loaded into it.
+local function start(options)
+    options = options or {}
+    local game = { addons = options.addons or {}, moving = false, frames = {} }
+    C_AddOns = {
+        GetNumAddOns = function() return #game.addons end,
+        GetAddOnInfo = function(i) return game.addons[i].name, game.addons[i].title end,
+        IsAddOnLoaded = function(i) return game.addons[i].loaded end,
+    }
+    IsPlayerMoving = function() return game.moving end
+    CreateFrame = function()
+        local frame = newFrame()
+        table.insert(game.frames, frame)
+        return frame
+    end
+    hooksecurefunc = function(object, method, hook)
+        local original = object[method]
+        object[method] = function(...)
+            original(...)
+            hook(...)
+        end
+    end
+
+    game.addon = {}
+    for _, file in ipairs({ "Settings", "Coexistence", "Fade", "WorldMap" }) do
+        assert(loadfile(folder .. file .. ".lua"))("QualityOfLife", game.addon)
+    end
+    game.saved = options.saved or {}
+    game.addon.Settings.Load(game.saved)
+
+    game.map = newFrame()
+    game.map.shown = options.open ~= false
+    game.addon.WorldMap.Start(game.map)
+    game.driver = game.frames[1]
+
+    -- One second of play. The game's own fader runs every frame, before or after ours.
+    function game:play(blizzardLast)
+        for _ = 1, 60 do
+            local function blizzard()
+                local goal = self.moving and not self.map.hovered and 0.5 or 1
+                self.map:SetAlpha(self.map.alpha + (goal - self.map.alpha) * 0.1)
+            end
+            if not blizzardLast then blizzard() end
+            if self.driver.shown then self.driver.scripts.OnUpdate(self.driver, 1 / 60) end
+            if blizzardLast then blizzard() end
+        end
+        return self.map.alpha
+    end
+    function game:open() self.map.shown = true; self.map.scripts.OnShow(self.map) end
+    function game:close() self.map.shown = false; self.map.scripts.OnHide(self.map) end
+    return game
+end
+
+local oneForAll = { name = "SomeFolder", title = "|cffffd100OneForAll|r - Forever", loaded = true }
+
+for _, blizzardLast in ipairs({ false, true }) do
+    test("dims to the chosen amount while the game's fader also runs", function()
+        local game = start({ saved = { mapMovingOpacity = 20, mapStillOpacity = 80 } })
+        near(game:play(blizzardLast), 0.8, "standing still")
+        game.moving = true
+        near(game:play(blizzardLast), 0.2, "moving")
+        game.map.hovered = true
+        near(game:play(blizzardLast), 1, "under the mouse")
+        game.map.hovered = false
+        game.moving = false
+        near(game:play(blizzardLast), 0.8, "standing still again")
+    end)
+end
+
+test("0% and 100% are reached exactly", function()
+    local game = start({ saved = { mapMovingOpacity = 0 } })
+    assert(game:play() == 1)
+    game.moving = true
+    assert(game:play() == 0)
+end)
+
+test("fades at the same speed at 30 and 240 frames per second", function()
+    local Fade = start().addon.Fade
+    local slow, fast = 1, 1
+    for _ = 1, 3 do slow = Fade.Step(slow, 0, 1 / 30) end
+    for _ = 1, 24 do fast = Fade.Step(fast, 0, 1 / 240) end
+    near(slow, fast)
+end)
+
+test("does no work while the map is closed", function()
+    local game = start({ open = false })
+    assert(not game.driver.shown)
+    game:open()
+    assert(game.driver.shown)
+    game:close()
+    assert(not game.driver.shown)
+end)
+
+test("the map opens at the right level without a flash", function()
+    local game = start({ open = false, saved = { mapMovingOpacity = 30 } })
+    game.moving = true
+    game:open()
+    near(game.map.alpha, 0.3)
+end)
+
+test("switching off gives the map back to the game", function()
+    local game = start({ saved = { mapMovingOpacity = 0 } })
+    game.moving = true
+    game:play()
+    game.addon.Settings.Set("mapFade", false)
+    assert(game.map.alpha == 1)
+    near(game:play(), 0.5, "the game's own fade")
+end)
+
+test("slider changes apply straight away", function()
+    local game = start()
+    game.moving = true
+    game:play()
+    game.addon.Settings.Set("mapMovingOpacity", 10)
+    near(game:play(), 0.1)
+end)
+
+test("starts on without OneForAll", function()
+    assert(start().addon.Settings.Get("mapFade") == true)
+end)
+
+test("starts off with OneForAll, and says why", function()
+    local game = start({ addons = { { name = "Other", loaded = true }, oneForAll } })
+    assert(game.addon.Settings.Get("mapFade") == false)
+    assert(not game.driver.shown)
+    assert(game.addon.Settings.categories[1].settings[1].warning():find("OneForAll"))
+    assert(next(game.saved) == nil, "the automatic choice must not be saved")
+end)
+
+test("ignores OneForAll when it is installed but not running", function()
+    local game = start({ addons = { { name = "OneForAll", title = "OneForAll", loaded = false } } })
+    assert(game.addon.Settings.Get("mapFade") == true)
+end)
+
+test("the player's choice wins over the OneForAll rule", function()
+    local game = start({ addons = { oneForAll }, saved = { mapFade = true } })
+    assert(game.driver.shown)
+end)
+
+test("damaged saved values fall back to defaults", function()
+    local game = start({ saved = { mapFade = "yes", mapMovingOpacity = 900, mapStillOpacity = 0 / 0 } })
+    local Settings = game.addon.Settings
+    assert(Settings.Get("mapFade") == true and Settings.Get("mapMovingOpacity") == 50)
+    assert(Settings.Get("mapStillOpacity") == 100)
+end)
+
+test("search finds settings by name and description", function()
+    local Settings = start().addon.Settings
+    local slider = Settings.categories[1].settings[2]
+    assert(Settings.Matches(slider, "MOVING") and Settings.Matches(slider, "hides"))
+    assert(not Settings.Matches(slider, "minimap") and not Settings.Matches(slider, "%d"))
+end)
+
+-- Loads the whole add-on in .toc order and uses its window. The stand-in frames accept
+-- any method, so this finds broken logic but not misspelt game functions.
+test("the window opens, searches, switches and closes", function()
+    start()
+    local created = {}
+    local widget = {}
+    widget.__index = function(_, key)
+        if widget[key] then return widget[key] end
+        if key:match("^%l") then return nil end
+        return function() end
+    end
+    local function new(template)
+        local object = setmetatable({ shown = true, scripts = {}, callbacks = {}, template = template }, widget)
+        table.insert(created, object)
+        return object
+    end
+    function widget.CreateTexture() return new() end
+    function widget.CreateFontString() return new() end
+    function widget:SetShown(shown)
+        local opening = shown and not self.shown
+        self.shown = shown and true or false
+        if opening and self.scripts.OnShow then self.scripts.OnShow(self) end
+    end
+    function widget:Hide() self.shown = false end
+    function widget:IsShown() return self.shown end
+    function widget:SetScript(name, handler) self.scripts[name] = handler end
+    function widget:HookScript(name, handler) self.scripts[name] = handler end
+    function widget:RegisterCallback(_, handler) self.callbacks[1] = handler end
+    function widget:SetText(text) self.text = text end
+    function widget:GetText() return self.text or "" end
+    function widget:SetSize(_, height) self.height = height end
+    function widget:GetHeight() return self.height end
+    function widget:SetValue(value) self.value = value end
+    function widget:SetEnabled(enabled) self.enabled = enabled end
+    function widget.IsMouseOver() return false end
+
+    CreateFrame = function(_, _, _, template)
+        local object = new(template)
+        object.TitleContainer = { TitleText = new() }
+        return object
+    end
+    UIParent, UISpecialFrames, SlashCmdList, SOUNDKIT = {}, {}, {}, {}
+    PlaySound = function() end
+    strtrim = function(text) return text:match("^%s*(.-)%s*$") end
+    SettingsCheckboxMixin = { Event = {} }
+    MinimalSliderWithSteppersMixin = { Event = {}, Label = { Right = 2 } }
+    WorldMapFrame = new()
+    EventUtil = { ContinueOnAddOnLoaded = function(_, callback) callback() end }
+    QualityOfLifeDB = nil
+
+    local addon = {}
+    for line in io.lines(folder .. "QualityOfLife.toc") do
+        if line:match("%.lua$") then assert(loadfile(folder .. line))("QualityOfLife", addon) end
+    end
+    local events
+    for _, object in ipairs(created) do
+        if object.scripts.OnEvent then events = object end
+    end
+    events.scripts.OnEvent(events, "ADDON_LOADED", "QualityOfLife")
+    events.scripts.OnEvent(events, "PLAYER_LOGIN")
+
+    local function find(template)
+        local found = {}
+        for _, object in ipairs(created) do
+            if object.template == template then table.insert(found, object) end
+        end
+        return found
+    end
+
+    SlashCmdList.QUALITYOFLIFE()
+    local window = find("DefaultPanelTemplate")[1]
+    assert(window.shown, "opens")
+    local sliders = find("MinimalSliderWithSteppersTemplate")
+    assert(#sliders == 2 and sliders[1].enabled)
+
+    find("SettingsCheckboxTemplate")[1].callbacks[1](nil, false)
+    assert(QualityOfLifeDB.mapFade == false, "the switch is saved")
+    assert(not sliders[1].enabled, "sliders are off with the switch")
+    sliders[1].callbacks[1](nil, 25)
+    assert(QualityOfLifeDB.mapMovingOpacity == 25, "the slider is saved")
+
+    local search = find("SearchBoxTemplate")[1]
+    search:SetText("nothing like this")
+    search.scripts.OnTextChanged(search)
+    local message
+    for _, object in ipairs(created) do
+        if object.text == "No settings match your search." then message = object end
+    end
+    assert(message.shown, "says when nothing matches")
+
+    SlashCmdList.QUALITYOFLIFE()
+    assert(not window.shown, "closes")
+end)
+
+print(("%d passed, %d failed"):format(passed, failures))
+os.exit(failures == 0 and 0 or 1)

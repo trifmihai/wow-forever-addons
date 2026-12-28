@@ -1,0 +1,55 @@
+local _, addon = ...
+
+-- Every setting is declared once by the feature that owns it. The window draws
+-- itself from the same declarations, so a new feature needs no window code.
+local Settings = { categories = {} }
+addon.Settings = Settings
+
+local declared = {}
+local listeners = {}
+local saved = {}
+
+function Settings.RegisterCategory(category)
+    table.insert(Settings.categories, category)
+    for _, setting in ipairs(category.settings) do
+        assert(not declared[setting.key], "setting declared twice: " .. setting.key)
+        declared[setting.key] = setting
+    end
+end
+
+local function isValid(setting, value)
+    if setting.type == "toggle" then return type(value) == "boolean" end
+    return type(value) == "number" and value >= setting.min and value <= setting.max
+end
+
+-- Saved files can be old or edited by hand, so bad values fall back to defaults.
+function Settings.Load(savedTable)
+    saved = savedTable
+    for key, setting in pairs(declared) do
+        if saved[key] ~= nil and not isValid(setting, saved[key]) then saved[key] = nil end
+    end
+end
+
+function Settings.Get(key)
+    local setting = declared[key]
+    if saved[key] ~= nil then return saved[key] end
+    if type(setting.default) == "function" then return setting.default() end
+    return setting.default
+end
+
+function Settings.Set(key, value)
+    local setting = declared[key]
+    if not isValid(setting, value) then return end
+    saved[key] = value
+    for _, listener in ipairs(listeners) do listener(key, value) end
+end
+
+function Settings.OnChange(listener)
+    table.insert(listeners, listener)
+end
+
+function Settings.Matches(setting, query)
+    if query == "" then return true end
+    local text = (setting.label .. " " .. setting.description):lower()
+    return text:find(query:lower(), 1, true) ~= nil
+end

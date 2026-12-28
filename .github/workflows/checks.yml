@@ -1,0 +1,23 @@
+name: Checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  addons:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y lua5.1 lua-check
+      - run: lua5.1 tests/run.lua
+      - run: lua5.1 tools/check-toc.lua
+      - run: luacheck .
+  installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Windows PowerShell 5.1, the version that Install.cmd uses.
+      - run: ./tests/installer.ps1
+        shell: powershell

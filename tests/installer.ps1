@@ -1,0 +1,49 @@
+# Runs the installer against a pretend game folder.
+$ErrorActionPreference = 'Stop'
+$installer = Join-Path $PSScriptRoot '../tools/installer.ps1'
+$shell = (Get-Process -Id $PID).Path
+$root = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid())
+$game = Join-Path $root 'World of Warcraft/_forever_'
+$addons = Join-Path $game 'Interface/AddOns'
+$ours = Join-Path $addons 'QualityOfLife'
+$backups = Join-Path $root 'backups'
+
+function Invoke-Installer([string]$action, [string]$folder = (Split-Path $game -Parent)) {
+    & $shell -NoProfile -ExecutionPolicy Bypass -File $installer -Action $action -Game $folder -BackupFolder $backups | Out-Host
+    $LASTEXITCODE
+}
+function Assert([bool]$condition, [string]$message) {
+    if (-not $condition) { throw "FAILED: $message" }
+    Write-Host "ok - $message"
+}
+
+try {
+    New-Item -ItemType Directory -Path (Join-Path $game 'WTF/Account'), (Join-Path $addons 'OneForAll') -Force | Out-Null
+    Set-Content (Join-Path $game 'WTF/Config.wtf') 'SET test "1"'
+    Set-Content (Join-Path $addons 'OneForAll/keep.lua') 'keep'
+
+    Assert ((Invoke-Installer Install) -eq 0) 'installs'
+    Assert (Test-Path (Join-Path $ours 'QualityOfLife.toc')) 'copies the add-on'
+    Expand-Archive (Get-ChildItem $backups | Select-Object -First 1).FullName (Join-Path $root 'restored')
+    Assert ((Get-Content (Join-Path $root 'restored/WTF/Config.wtf')) -eq 'SET test "1"') 'backup can be restored'
+
+    Set-Content (Join-Path $ours 'old.lua') 'from an older version'
+    Start-Sleep -Seconds 1
+    Assert ((Invoke-Installer Install) -eq 0) 'installs again over itself'
+    Assert (-not (Test-Path (Join-Path $ours 'old.lua'))) 'removes files left by an older version'
+
+    Assert ((Invoke-Installer Uninstall) -eq 0) 'uninstalls'
+    Assert (-not (Test-Path $ours)) 'removes the add-on'
+    Assert (Test-Path (Join-Path $addons 'OneForAll/keep.lua')) 'leaves other add-ons alone'
+    Assert (Test-Path (Join-Path $game 'WTF/Config.wtf')) 'leaves game settings alone'
+
+    New-Item -ItemType Directory -Path $ours | Out-Null
+    Set-Content (Join-Path $ours 'someone-else.lua') 'not ours'
+    Assert ((Invoke-Installer Install) -eq 1) 'refuses to replace an add-on it did not install'
+    Assert ((Invoke-Installer Uninstall) -eq 0) 'uninstall runs with nothing of ours'
+    Assert (Test-Path (Join-Path $ours 'someone-else.lua')) 'keeps the other add-on'
+
+    Assert ((Invoke-Installer Install (Join-Path $root 'nowhere')) -eq 1) 'stops when the game is not found'
+} finally {
+    Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
+}
