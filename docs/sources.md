@@ -5,11 +5,11 @@ Checked on 2026-12-28 against [Blizzard's interface code](https://github.com/Get
 | Used for | Where in Blizzard's code | Live and test builds |
 | --- | --- | --- |
 | The game's own map fade, fixed at 50% | `Blizzard_WorldMap/Blizzard_WorldMap.lua`, `Blizzard_FrameXMLBase/PlayerMovementFrameFader.lua` | Same |
-| `IsPlayerMoving` (no secret flag) | `Blizzard_APIDocumentationGenerated/PlayerScriptDocumentation.lua` | Live checked |
+| `IsPlayerMoving` (no secret flag) | `Blizzard_APIDocumentationGenerated/PlayerScriptDocumentation.lua` | Same |
 | Window frame `DefaultPanelTemplate` | `Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml` | Same |
 | Slider `MinimalSliderWithSteppersTemplate` | `Blizzard_SharedXML/Shared/Slider/MinimalSlider.xml` | Same |
 | `SearchBoxTemplate` | `Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.xml` | Test build adds controller support |
-| Checkbox `SettingsCheckboxTemplate` | `Blizzard_Settings_Shared/Blizzard_SettingControls.xml` | Live checked |
+| Checkbox `SettingsCheckboxTemplate` | `Blizzard_Settings_Shared/Blizzard_SettingControls.xml` | Same |
 
 Rules: [Blizzard's add-on policy](https://us.forums.blizzard.com/en/wow/t/ui-add-on-development-policy/24534).
 
