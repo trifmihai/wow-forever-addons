@@ -15,4 +15,8 @@ Rules: [Blizzard's add-on policy](https://us.forums.blizzard.com/en/wow/t/ui-add
 
 ## Game test results
 
-None yet.
+| Date | Add-on | Game build | Result |
+| --- | --- | --- | --- |
+| 2026-12-28 | 0.1.0 | 1.60.1.71619 | Partial. The player reports that it works well. Screenshots show the window opening with the game's own look, and the map dimmed at the 50% setting, which is also the game's own level. |
+
+Still to check: a setting other than 50%, combat, `taint.log`, the profiler numbers and uninstalling in the real game.

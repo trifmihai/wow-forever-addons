@@ -12,7 +12,7 @@ Small helpers, each with its own on/off switch, in a window that uses the game's
 
 If OneForAll, OpenMap or MapWise is running, the map helper starts switched off, because they can fade the map too. Use only one of them for that.
 
-**Status:** 0.1.1, not yet tested in the game.
+**Status:** 0.1.1, in early use. The [game test](docs/sources.md) is only partly done.
 
 ## Install on Windows
 
