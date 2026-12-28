@@ -23,7 +23,7 @@ Forever runs the modern retail interface with Midnight's combat limits. Classic 
 
 ## Write it
 
-- Put a new Quality of Life helper in its own file. Declare its settings with `Settings.RegisterCategory`; the window draws itself.
+- Put a new Forever Comfort helper in its own file. Declare its settings with `Settings.RegisterCategory`; the window draws itself. Follow `docs/interface-rules.md`.
 - Use Blizzard's templates, fonts and atlases, not custom art.
 - Never write to Blizzard's tables, replace its functions or call its internal helpers from add-on code. That taints them and can block actions in combat. Use `hooksecurefunc`, `HookScript` and your own frames.
 - Run `OnUpdate` only while it is needed, and hide its frame otherwise.

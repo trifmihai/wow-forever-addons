@@ -2,24 +2,27 @@
 
 Add-ons for World of Warcraft: Forever.
 
-## Quality of Life
+## Forever Comfort
 
-Small helpers, each with its own on/off switch, in a window that uses the game's own look. Type `/qol` to open it.
+Small helpers, each with its own on/off switch, in a window that uses the game's own look. Type `/comfort` to open it; `/qol` still works.
 
 | Helper | What it does |
 | --- | --- |
 | Dim the map while moving | Choose how visible the world map is while you move and while you stand still. It is always fully visible under your mouse. |
+| Turn on ForeverLink | Turns the separate [ForeverLink](https://wowforeverlink.com) add-on on or off for this character. It is turned on once for each character; after that your choice stays. A change needs a reload, and the window offers one. |
 
 If OneForAll, OpenMap or MapWise is running, the map helper starts switched off, because they can fade the map too. Use only one of them for that.
 
-**Status:** 0.1.1, in early use. The [game test](docs/sources.md) is only partly done.
+**Status:** 0.3.0, in early use. The [game test](docs/sources.md) is only partly done.
 
 ## Install on Windows
 
 1. On GitHub, choose **Code**, then **Download ZIP**, and extract it.
 2. Close the game.
 3. Double-click `Install.cmd`. It saves a copy of your game settings in `Documents\WoW Forever Backups`, then copies the add-ons into the game.
-4. Start the game and type `/qol`.
+4. Start the game and type `/comfort`.
+
+If you had the add-on under its old name, Quality of Life, the installer moves your settings over and removes the old copy.
 
 `Uninstall.cmd` removes only the add-ons that this installer added.
 
@@ -35,6 +38,7 @@ pwsh tests/installer.ps1
 GitHub runs the same checks on every change. They don't replace the [test in the game](docs/game-test.md).
 
 - [Start a new add-on](boilerplate/README.md)
+- [Interface rules](docs/interface-rules.md)
 - [Sources and test results](docs/sources.md)
 
 Not affiliated with Blizzard Entertainment. [MIT licence](LICENSE).

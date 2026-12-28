@@ -9,6 +9,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $marker = 'installed-by-wow-forever-addons.txt'
 $source = Join-Path (Split-Path $PSScriptRoot -Parent) 'addons'
+# Old folder name = new folder name.
+$renamed = @{ QualityOfLife = 'ForeverComfort' }
 
 function Get-ForeverFolder([string]$folder) {
     if (-not $folder -or -not (Test-Path -LiteralPath $folder -PathType Container)) { return }
@@ -68,6 +70,22 @@ function Backup-Settings([string]$gameFolder) {
 
 function Test-Ours([string]$folder) { Test-Path -LiteralPath (Join-Path $folder $marker) }
 
+# The game names each settings file after the add-on's folder and each table after the add-on.
+function Move-RenamedAddOn([string]$gameFolder, [string]$old, [string]$new) {
+    $oldFolder = Join-Path $gameFolder "Interface/AddOns/$old"
+    if (-not (Test-Ours $oldFolder)) { return }
+    $files = Join-Path $gameFolder "WTF/Account/*/SavedVariables/$old.lua"
+    foreach ($file in @(Get-ChildItem -Path $files -ErrorAction SilentlyContinue)) {
+        $target = Join-Path $file.DirectoryName "$new.lua"
+        if (Test-Path -LiteralPath $target) { continue }
+        $text = [IO.File]::ReadAllText($file.FullName) -replace "(?m)^${old}DB\b", "${new}DB"
+        [IO.File]::WriteAllText($target, $text)
+        Write-Host "Moved your $old settings to $new"
+    }
+    Remove-Item -LiteralPath $oldFolder -Recurse -Force
+    Write-Host "Removed the old $old folder"
+}
+
 function Install-AddOns([string]$gameFolder) {
     $target = Join-Path $gameFolder 'Interface/AddOns'
     $addons = @(Get-ChildItem -LiteralPath $source -Directory)
@@ -89,7 +107,8 @@ function Install-AddOns([string]$gameFolder) {
         Get-ChildItem -LiteralPath $addon.FullName -Force | Copy-Item -Destination $place -Recurse
         Write-Host "Installed $($addon.Name)"
     }
-    Write-Host 'Done. Start the game and type /qol in chat.'
+    foreach ($old in $renamed.Keys) { Move-RenamedAddOn $gameFolder $old $renamed[$old] }
+    Write-Host 'Done. Start the game and type /comfort in chat.'
 }
 
 function Uninstall-AddOns([string]$gameFolder) {

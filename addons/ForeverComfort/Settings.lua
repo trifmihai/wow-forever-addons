@@ -9,11 +9,20 @@ local declared = {}
 local listeners = {}
 local saved = {}
 
+local function findCategory(key)
+    for _, category in ipairs(Settings.categories) do
+        if category.key == key then return category end
+    end
+end
+
+-- A second feature joins an existing category by registering the same key with only its settings.
 function Settings.RegisterCategory(category)
-    table.insert(Settings.categories, category)
+    local existing = findCategory(category.key)
+    if not existing then table.insert(Settings.categories, category) end
     for _, setting in ipairs(category.settings) do
         assert(not declared[setting.key], "setting declared twice: " .. setting.key)
         declared[setting.key] = setting
+        if existing then table.insert(existing.settings, setting) end
     end
 end
 
@@ -30,8 +39,10 @@ function Settings.Load(savedTable)
     end
 end
 
+-- A setting with read and write lives in the game, not in our saved file.
 function Settings.Get(key)
     local setting = declared[key]
+    if setting.read then return setting.read() end
     if saved[key] ~= nil then return saved[key] end
     if type(setting.default) == "function" then return setting.default() end
     return setting.default
@@ -39,9 +50,13 @@ end
 
 function Settings.Set(key, value)
     local setting = declared[key]
-    if not isValid(setting, value) then return end
-    saved[key] = value
+    if not isValid(setting, value) or not Settings.IsAvailable(setting) then return end
+    if setting.write then setting.write(value) else saved[key] = value end
     for _, listener in ipairs(listeners) do listener(key, value) end
+end
+
+function Settings.IsAvailable(setting)
+    return not setting.available or setting.available()
 end
 
 function Settings.OnChange(listener)

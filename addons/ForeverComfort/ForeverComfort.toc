@@ -1,0 +1,18 @@
+## Interface: 16001, 16002
+## Title: Forever Comfort
+## Notes: Small helpers for WoW Forever, each with its own on/off switch. Type /comfort to open.
+## Author: trifmihai
+## Version: 0.3.0
+## IconTexture: Interface\AddOns\ForeverComfort\icon
+## SavedVariables: ForeverComfortDB
+## SavedVariablesPerCharacter: ForeverComfortCharDB
+## AddonCompartmentFunc: ForeverComfort_OnAddonCompartmentClick
+## X-License: MIT
+
+Settings.lua
+Coexistence.lua
+Fade.lua
+WorldMap.lua
+ForeverLink.lua
+Window.lua
+Main.lua

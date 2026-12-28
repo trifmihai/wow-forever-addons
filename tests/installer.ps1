@@ -5,7 +5,7 @@ $shell = (Get-Process -Id $PID).Path
 $root = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid())
 $game = Join-Path $root 'World of Warcraft/_forever_'
 $addons = Join-Path $game 'Interface/AddOns'
-$ours = Join-Path $addons 'QualityOfLife'
+$ours = Join-Path $addons 'ForeverComfort'
 $backups = Join-Path $root 'backups'
 
 function Invoke-Installer([string]$action, [string]$folder = (Split-Path $game -Parent)) {
@@ -23,7 +23,7 @@ try {
     Set-Content (Join-Path $addons 'OneForAll/keep.lua') 'keep'
 
     Assert ((Invoke-Installer Install) -eq 0) 'installs'
-    Assert (Test-Path (Join-Path $ours 'QualityOfLife.toc')) 'copies the add-on'
+    Assert (Test-Path (Join-Path $ours 'ForeverComfort.toc')) 'copies the add-on'
     Expand-Archive (Get-ChildItem $backups | Select-Object -First 1).FullName (Join-Path $root 'restored')
     Assert ((Get-Content (Join-Path $root 'restored/WTF/Config.wtf')) -eq 'SET test "1"') 'backup can be restored'
 
@@ -31,6 +31,26 @@ try {
     Start-Sleep -Seconds 1
     Assert ((Invoke-Installer Install) -eq 0) 'installs again over itself'
     Assert (-not (Test-Path (Join-Path $ours 'old.lua'))) 'removes files left by an older version'
+
+    $old = Join-Path $addons 'QualityOfLife'
+    $saved = Join-Path $game 'WTF/Account/ONE/SavedVariables'
+    $kept = Join-Path $game 'WTF/Account/TWO/SavedVariables'
+    New-Item -ItemType Directory -Path $old, $saved, $kept | Out-Null
+    Set-Content (Join-Path $old 'installed-by-wow-forever-addons.txt') 'ours'
+    Set-Content (Join-Path $saved 'QualityOfLife.lua') '', 'QualityOfLifeDB = {', '["mapMovingOpacity"] = 20,', '}'
+    Set-Content (Join-Path $kept 'QualityOfLife.lua') 'QualityOfLifeDB = { }'
+    Set-Content (Join-Path $kept 'ForeverComfort.lua') 'newer'
+    Start-Sleep -Seconds 1
+    Assert ((Invoke-Installer Install) -eq 0) 'installs over the old name'
+    $text = Get-Content (Join-Path $saved 'ForeverComfort.lua') -Raw
+    Assert ($text -match '(?m)^ForeverComfortDB = \{' -and $text -match 'mapMovingOpacity"\] = 20') 'carries the settings over'
+    Assert ((Get-Content (Join-Path $kept 'ForeverComfort.lua')) -eq 'newer') 'keeps newer settings'
+    Assert (-not (Test-Path $old)) 'removes the old folder'
+
+    New-Item -ItemType Directory -Path $old | Out-Null
+    Start-Sleep -Seconds 1
+    Assert ((Invoke-Installer Install) -eq 0) 'installs next to a stranger with the old name'
+    Assert (Test-Path $old) 'leaves the stranger alone'
 
     Assert ((Invoke-Installer Uninstall) -eq 0) 'uninstalls'
     Assert (-not (Test-Path $ours)) 'removes the add-on'

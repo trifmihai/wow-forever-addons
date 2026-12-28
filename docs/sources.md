@@ -10,6 +10,11 @@ Checked on 2026-12-28 against [Blizzard's interface code](https://github.com/Get
 | Slider `MinimalSliderWithSteppersTemplate` | `Blizzard_SharedXML/Shared/Slider/MinimalSlider.xml` | Same |
 | `SearchBoxTemplate` | `Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.xml` | Test build adds controller support |
 | Checkbox `SettingsCheckboxTemplate` | `Blizzard_Settings_Shared/Blizzard_SettingControls.xml` | Same |
+| Turning an add-on on or off for one character: `GetAddOnEnableState`, `EnableAddOn`, `DisableAddOn`, `SaveAddOns` with `UnitGUID("player")` | `Blizzard_AddOnList/AddonList.lua`, `Blizzard_APIDocumentationGenerated/AddOnsDocumentation.lua` | Same |
+| `UnitGUID` can be secret (`SecretWhenUnitIdentityRestricted`), so it is checked with `issecretvalue` | `Blizzard_APIDocumentationGenerated/UnitDocumentation.lua`, `FrameScriptDocumentation.lua` | Same |
+| `ReloadUI`, `InCombatLockdown` | `Blizzard_SharedXML/InterfaceUtil.lua`, `Blizzard_APIDocumentationGenerated/RestrictedActionsDocumentation.lua` | Same |
+| Button `UIPanelButtonTemplate` | `Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml` | Same |
+| Icon `inv_misc_enggizmos_19` | `Blizzard_Collections/Classic/Blizzard_Wardrobe.lua` | Same |
 
 Rules: [Blizzard's add-on policy](https://us.forums.blizzard.com/en/wow/t/ui-add-on-development-policy/24534).
 

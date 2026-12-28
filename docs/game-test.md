@@ -17,7 +17,7 @@ About 15 minutes. Use the test realm first if it is open. Otherwise use a low-le
 
 Do this once with OneForAll on, then once with it off.
 
-1. Type `/qol`. The window opens, looks right, and closes with Escape. Try the search box.
+1. Type `/comfort`. The window opens, looks right, and closes with Escape. Try the search box.
 2. With OneForAll on, "Dim the map while moving" must be off, with a note about OneForAll. Turn off the see-through map in OneForAll, then switch ours on.
 3. Make the map small enough to see the ground around it. Walk with it open, stop, and move the mouse over it.
 4. Change both sliders and repeat.
@@ -26,16 +26,25 @@ Do this once with OneForAll on, then once with it off.
 7. Play for ten minutes, then paste this in chat:
 
    ```
-   /run local m,p=Enum.AddOnProfilerMetric,C_AddOnProfiler for _,k in ipairs{"SessionAverageTime","PeakTime"} do print(k,p.GetAddOnMetric("QualityOfLife",m[k])) end
+   /run local m,p=Enum.AddOnProfilerMetric,C_AddOnProfiler for _,k in ipairs{"SessionAverageTime","PeakTime"} do print(k,p.GetAddOnMetric("ForeverComfort",m[k])) end
    ```
 
-8. Log out. Open `Logs\taint.log` in the game's `_forever_` folder and search for `QualityOfLife`.
+8. Check ForeverLink, with that add-on installed:
+   - On a character that has not used Forever Comfort 0.3.0 before, open **Connections**. The switch is on. If ForeverLink was off, there is a line about a reload and a **Reload now** button.
+   - Turn it off, reload, then tick it again. Before the next reload, the line must say that it starts after a reload, not that the game can't load it, and the button must be there.
+   - Click **Reload now**. The line now says that ForeverLink is on, and `/flk` works.
+   - Turn it off and reload. It stays off after another reload, and after logging out and in.
+   - Turn it on again, but start a fight before reloading. The button is grey until the fight ends.
+   - In the game's AddOns list, another character still has its own setting.
+   - Without ForeverLink installed, the switch is grey and says so.
+9. Log out. Open `Logs\taint.log` in the game's `_forever_` folder and search for `ForeverComfort`.
 
 ## Pass
 
-- No error window names QualityOfLife.
-- `taint.log` has no blocked action caused by QualityOfLife.
+- No error window names ForeverComfort.
+- `taint.log` has no blocked action caused by ForeverComfort.
 - `SessionAverageTime` is under 0.1 and `PeakTime` is not above 5. Both are milliseconds.
+- Every ForeverLink check in step 8 is as described.
 - After `Uninstall.cmd`, the map behaves as it did before.
 
 Afterwards type `/console taintLog 0` and `/console scriptErrors 0`.

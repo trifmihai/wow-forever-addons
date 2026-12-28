@@ -27,7 +27,7 @@ jobs:
           New-Item -ItemType Directory "$game\WTF" | Out-Null
           Set-Content "$game\WTF\Config.wtf" 'SET test "1"'
           cmd /c "echo.| Install.cmd"
-          if (-not (Test-Path "$game\Interface\AddOns\QualityOfLife\QualityOfLife.toc")) { throw 'Not installed' }
+          if (-not (Test-Path "$game\Interface\AddOns\ForeverComfort\ForeverComfort.toc")) { throw 'Not installed' }
           cmd /c "echo.| Uninstall.cmd"
-          if (Test-Path "$game\Interface\AddOns\QualityOfLife") { throw 'Not removed' }
+          if (Test-Path "$game\Interface\AddOns\ForeverComfort") { throw 'Not removed' }
         shell: powershell

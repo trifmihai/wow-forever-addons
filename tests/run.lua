@@ -1,5 +1,5 @@
 -- Runs every add-on file against small stand-ins for the game. Usage: lua5.1 tests/run.lua
-local folder = "addons/QualityOfLife/"
+local folder = "addons/ForeverComfort/"
 local failures, passed = 0, 0
 
 local function test(name, run)
@@ -31,12 +31,37 @@ end
 -- A fresh game: installed add-ons, an open or closed map, and the add-on loaded into it.
 local function start(options)
     options = options or {}
-    local game = { addons = options.addons or {}, moving = false, frames = {} }
+    local game = {
+        addons = options.addons or {}, moving = false, frames = {},
+        guid = options.guid or "me", listSaves = 0, reloads = 0,
+    }
+    local function find(id)
+        if type(id) == "number" then return game.addons[id] end
+        for _, entry in ipairs(game.addons) do
+            if entry.name == id then return entry end
+        end
+    end
+    -- Without a character the real functions change every character.
+    local function oneCharacter(guid)
+        assert(type(guid) == "string" and guid ~= "secret", "a change must name one character")
+        return guid
+    end
     C_AddOns = {
         GetNumAddOns = function() return #game.addons end,
         GetAddOnInfo = function(i) return game.addons[i].name, game.addons[i].title end,
-        IsAddOnLoaded = function(i) return game.addons[i].loaded end,
+        IsAddOnLoaded = function(id) return (find(id) or {}).loaded or false end,
+        DoesAddOnExist = function(name) return find(name) ~= nil end,
+        GetAddOnEnableState = function(name, guid) return find(name).on[oneCharacter(guid)] and 2 or 0 end,
+        EnableAddOn = function(name, guid) find(name).on[oneCharacter(guid)] = true end,
+        DisableAddOn = function(name, guid) find(name).on[oneCharacter(guid)] = false end,
+        IsAddOnLoadable = function(name) return not find(name).problem, find(name).problem end,
+        SaveAddOns = function() game.listSaves = game.listSaves + 1 end,
     }
+    Enum = { AddOnEnableState = { None = 0, Some = 1, All = 2 } }
+    UnitGUID = function() return game.guid end
+    issecretvalue = function(value) return value == "secret" end
+    InCombatLockdown = function() return game.combat == true end
+    ReloadUI = function() game.reloads = game.reloads + 1 end
     IsPlayerMoving = function() return game.moving end
     CreateFrame = function()
         local frame = newFrame()
@@ -52,11 +77,13 @@ local function start(options)
     end
 
     game.addon = {}
-    for _, file in ipairs({ "Settings", "Coexistence", "Fade", "WorldMap" }) do
-        assert(loadfile(folder .. file .. ".lua"))("QualityOfLife", game.addon)
+    for _, file in ipairs({ "Settings", "Coexistence", "Fade", "WorldMap", "ForeverLink" }) do
+        assert(loadfile(folder .. file .. ".lua"))("ForeverComfort", game.addon)
     end
     game.saved = options.saved or {}
     game.addon.Settings.Load(game.saved)
+    game.characterSaved = options.characterSaved or {}
+    game.addon.ForeverLink.Start(game.characterSaved)
 
     game.map = newFrame()
     game.map.shown = options.open ~= false
@@ -192,10 +219,99 @@ test("search finds settings by name and description", function()
     assert(not Settings.Matches(slider, "minimap") and not Settings.Matches(slider, "%d"))
 end)
 
+test("a second feature can join an existing category", function()
+    local Settings = start().addon.Settings
+    local before = #Settings.categories
+    Settings.RegisterCategory({ key = "worldMap", settings = {
+        { key = "another", type = "toggle", label = "Another", description = "", default = true },
+    } })
+    assert(#Settings.categories == before and Settings.Get("another") == true)
+    assert(Settings.categories[1].settings[4].key == "another")
+end)
+
+local function foreverLink(on, loaded)
+    return { name = "ForeverLink", title = "ForeverLink", loaded = loaded, on = { me = on, other = on } }
+end
+
+local function linkSetting(game)
+    for _, category in ipairs(game.addon.Settings.categories) do
+        if category.key == "connections" then return category.settings[1] end
+    end
+end
+
+test("ForeverLink is turned on once, for this character only", function()
+    local link = foreverLink(false, false)
+    local game = start({ addons = { link } })
+    assert(link.on.me == true and link.on.other == false)
+    assert(game.listSaves == 1, "the game's list is saved")
+    assert(game.characterSaved.foreverLinkTurnedOn == true)
+    assert(next(game.saved) == nil, "its state is not copied into our settings")
+    assert(game.reloads == 0, "never reloads by itself")
+end)
+
+test("ForeverLink stays off when the player turned it off", function()
+    local link = foreverLink(true, true)
+    local game = start({ addons = { link } })
+    assert(game.listSaves == 0, "nothing to change when it is already on")
+    game.addon.Settings.Set("foreverLink", false)
+    assert(link.on.me == false and link.on.other == true)
+    link.loaded = false
+    start({ addons = { link }, characterSaved = game.characterSaved })
+    assert(link.on.me == false)
+end)
+
+test("ForeverLink is turned on for the next character too", function()
+    local link = foreverLink(false, false)
+    start({ addons = { link } })
+    start({ addons = { link }, guid = "other" })
+    assert(link.on.other == true)
+end)
+
+test("a missing ForeverLink disables the switch and is not marked as done", function()
+    local game = start()
+    local setting = linkSetting(game)
+    assert(not game.addon.Settings.IsAvailable(setting))
+    assert(setting.status():find("not installed") and not setting.button.shown())
+    game.addon.Settings.Set("foreverLink", true)
+    assert(game.addon.Settings.Get("foreverLink") == false)
+    assert(game.characterSaved.foreverLinkTurnedOn == nil)
+end)
+
+test("ForeverLink is left alone when the game hides who the player is", function()
+    local link = foreverLink(false, false)
+    local game = start({ addons = { link }, guid = "secret" })
+    assert(link.on.me == false and link.on.other == false)
+    assert(not game.addon.Settings.IsAvailable(linkSetting(game)))
+    assert(game.characterSaved.foreverLinkTurnedOn == nil)
+end)
+
+test("ForeverLink asks for a reload only while a change is waiting", function()
+    local link = foreverLink(true, true)
+    local game = start({ addons = { link } })
+    local setting = linkSetting(game)
+    assert(setting.status():find("is on") and not setting.button.shown())
+    game.addon.Settings.Set("foreverLink", false)
+    assert(setting.status():find("reload") and setting.button.shown())
+    game.addon.Settings.Set("foreverLink", true)
+    assert(setting.status():find("is on") and not setting.button.shown())
+    link.on.me, link.loaded = false, false -- turned off in the game's list, then reloaded
+    assert(game.addon.Settings.Get("foreverLink") == false)
+    assert(setting.status():find("is off") and not setting.button.shown())
+end)
+
+test("ForeverLink says why when a reload would not help", function()
+    local link = foreverLink(true, false)
+    link.problem = "INTERFACE_VERSION"
+    local setting = linkSetting(start({ addons = { link } }))
+    assert(setting.status():find("can't load") and not setting.button.shown())
+end)
+
 -- Loads the whole add-on in .toc order and uses its window. The stand-in frames accept
 -- any method, so this finds broken logic but not misspelt game functions.
 test("the window opens, searches, switches and closes", function()
-    start()
+    local link = foreverLink(false, false)
+    local game = start({ addons = { link } })
+    link.on.me = false
     local created = {}
     local widget = {}
     widget.__index = function(_, key)
@@ -221,9 +337,12 @@ test("the window opens, searches, switches and closes", function()
     function widget:HookScript(name, handler) self.scripts[name] = handler end
     function widget:RegisterCallback(_, handler) self.callbacks[1] = handler end
     function widget:SetText(text) self.text = text end
+    function widget:SetTexture(texture) self.texture = texture end
     function widget:GetText() return self.text or "" end
     function widget:SetSize(_, height) self.height = height end
+    function widget:SetHeight(height) self.height = height end
     function widget:GetHeight() return self.height end
+    function widget:SetFormattedText(format, ...) self.text = format:format(...) end
     function widget:SetValue(value) self.value = value end
     function widget:SetEnabled(enabled) self.enabled = enabled end
     function widget.IsMouseOver() return false end
@@ -240,17 +359,17 @@ test("the window opens, searches, switches and closes", function()
     MinimalSliderWithSteppersMixin = { Event = {}, Label = { Right = 2 } }
     WorldMapFrame = new()
     EventUtil = { ContinueOnAddOnLoaded = function(_, callback) callback() end }
-    QualityOfLifeDB = nil
+    ForeverComfortDB, ForeverComfortCharDB = nil, nil
 
     local addon = {}
-    for line in io.lines(folder .. "QualityOfLife.toc") do
-        if line:match("%.lua$") then assert(loadfile(folder .. line))("QualityOfLife", addon) end
+    for line in io.lines(folder .. "ForeverComfort.toc") do
+        if line:match("%.lua$") then assert(loadfile(folder .. line))("ForeverComfort", addon) end
     end
     local events
     for _, object in ipairs(created) do
         if object.scripts.OnEvent then events = object end
     end
-    events.scripts.OnEvent(events, "ADDON_LOADED", "QualityOfLife")
+    events.scripts.OnEvent(events, "ADDON_LOADED", "ForeverComfort")
     events.scripts.OnEvent(events, "PLAYER_LOGIN")
 
     local function find(template)
@@ -261,17 +380,50 @@ test("the window opens, searches, switches and closes", function()
         return found
     end
 
-    SlashCmdList.QUALITYOFLIFE()
+    SlashCmdList.FOREVERCOMFORT()
     local window = find("DefaultPanelTemplate")[1]
     assert(window.shown, "opens")
     local sliders = find("MinimalSliderWithSteppersTemplate")
     assert(#sliders == 2 and sliders[1].enabled)
 
     find("SettingsCheckboxTemplate")[1].callbacks[1](nil, false)
-    assert(QualityOfLifeDB.mapFade == false, "the switch is saved")
+    assert(ForeverComfortDB.mapFade == false, "the switch is saved")
     assert(not sliders[1].enabled, "sliders are off with the switch")
     sliders[1].callbacks[1](nil, 25)
-    assert(QualityOfLifeDB.mapMovingOpacity == 25, "the slider is saved")
+    assert(ForeverComfortDB.mapMovingOpacity == 25, "the slider is saved")
+
+    local function shows(text)
+        for _, object in ipairs(created) do
+            if object.text == text and object.shown then return true end
+        end
+    end
+    assert(ForeverComfortCharDB.foreverLinkTurnedOn and link.on.me, "ForeverLink is turned on at login")
+    local categories = {}
+    for _, object in ipairs(created) do
+        if object.scripts.OnClick and not object.template then table.insert(categories, object) end
+    end
+    categories[2].scripts.OnClick(categories[2])
+    assert(shows("Connections"), "switches category")
+    local icons = 0
+    for _, object in ipairs(created) do
+        if object.texture == game.addon.Settings.categories[2].icon then icons = icons + 1 end
+    end
+    assert(icons == 2, "the heading shows the category's own icon")
+    local reload = find("UIPanelButtonTemplate")[1]
+    assert(reload.shown and reload.enabled, "offers a reload")
+    assert(shows("0/1") and shows("1/1"), "counts both categories")
+    game.combat = true
+    reload.scripts.OnClick(reload)
+    window.scripts.OnEvent(window, "PLAYER_REGEN_DISABLED")
+    assert(not reload.enabled and game.reloads == 0, "no reload in combat")
+    game.combat = false
+    window.scripts.OnEvent(window, "PLAYER_REGEN_ENABLED")
+    assert(reload.enabled)
+    reload.scripts.OnClick(reload)
+    assert(game.reloads == 1, "reloads on a click")
+    find("SettingsCheckboxTemplate")[2].callbacks[1](nil, false)
+    assert(link.on.me == false and not reload.shown, "off again, so nothing to reload")
+    assert(ForeverComfortDB.foreverLink == nil, "no second copy of the state")
 
     local search = find("SearchBoxTemplate")[1]
     search:SetText("nothing like this")
@@ -282,7 +434,7 @@ test("the window opens, searches, switches and closes", function()
     end
     assert(message.shown, "says when nothing matches")
 
-    SlashCmdList.QUALITYOFLIFE()
+    SlashCmdList.FOREVERCOMFORT()
     assert(not window.shown, "closes")
 end)
 

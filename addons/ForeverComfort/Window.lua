@@ -13,6 +13,7 @@ local frame, searchBox, heading, subheading, headingIcon, noResults
 local categoryButtons = {}
 local rows = {}
 local selected = Settings.categories[1]
+local inCombat = false
 
 local function addText(parent, font, width)
     local text = parent:CreateFontString(nil, "OVERLAY", font)
@@ -34,7 +35,12 @@ local function createToggle(row, setting)
     end, row)
 
     row.label:SetPoint("TOPLEFT", 40, -2)
-    row.refresh = function() checkbox:SetValue(Settings.Get(setting.key)) end
+    row.refresh = function()
+        local available = Settings.IsAvailable(setting)
+        checkbox:SetValue(Settings.Get(setting.key))
+        checkbox:SetEnabled(available)
+        row.label:SetFontObject(available and "GameFontHighlight" or "GameFontDisable")
+    end
 end
 
 local function createSlider(row, setting)
@@ -54,6 +60,35 @@ local function createSlider(row, setting)
     row.refresh = function() slider:SetEnabled(Settings.Get(setting.parent)) end
 end
 
+-- An optional line that says what is true now, with an optional button under it.
+local function addStatus(row, setting, above, textWidth)
+    local status = addText(row, "GameFontHighlightSmall", textWidth)
+    status:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -5)
+
+    local button
+    if setting.button then
+        button = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
+        button:SetSize(120, 22)
+        button:SetPoint("TOPLEFT", status, "BOTTOMLEFT", 0, -6)
+        button:SetText(setting.button.text)
+        button:SetScript("OnClick", function()
+            if not InCombatLockdown() then setting.button.click() end
+        end)
+    end
+
+    local refreshControl, height = row.refresh, row:GetHeight()
+    row.refresh = function()
+        refreshControl()
+        status:SetText(setting.status())
+        local buttonShown = button ~= nil and setting.button.shown()
+        if button then
+            button:SetShown(buttonShown)
+            button:SetEnabled(not inCombat)
+        end
+        row:SetHeight(height + 18 + (buttonShown and 28 or 0))
+    end
+end
+
 local function createRow(setting)
     local row = CreateFrame("Frame", nil, frame)
     local textWidth = setting.type == "slider" and ROW_WIDTH - 320 or ROW_WIDTH - 50
@@ -65,15 +100,16 @@ local function createRow(setting)
     description:SetPoint("TOPLEFT", row.label, "BOTTOMLEFT", 0, -3)
     description:SetText(setting.description)
 
-    local height = 48
+    local height, lowest = 48, description
     local warning = setting.warning and setting.warning()
     if warning then
         local note = addText(row, "GameFontNormalSmall", textWidth)
         note:SetPoint("TOPLEFT", description, "BOTTOMLEFT", 0, -5)
         note:SetText(warning)
-        height = 66
+        height, lowest = 66, note
     end
     row:SetSize(ROW_WIDTH, height)
+    if setting.status then addStatus(row, setting, lowest, textWidth) end
     return row
 end
 
@@ -93,6 +129,7 @@ local function refresh()
     local searching = query ~= ""
 
     headingIcon:SetShown(not searching)
+    headingIcon:SetTexture(selected.icon)
     heading:SetText(searching and "Search results" or selected.name)
     subheading:SetText(searching and "" or selected.description)
 
@@ -152,7 +189,7 @@ local function createCategoryButton(category, index)
 end
 
 local function create()
-    frame = CreateFrame("Frame", "QualityOfLifeWindow", UIParent, "DefaultPanelTemplate")
+    frame = CreateFrame("Frame", "ForeverComfortWindow", UIParent, "DefaultPanelTemplate")
     frame:SetSize(WIDTH, HEIGHT)
     frame:SetPoint("CENTER")
     frame:SetFrameStrata("HIGH")
@@ -163,9 +200,9 @@ local function create()
     frame:RegisterForDrag("LeftButton")
     frame:SetScript("OnDragStart", frame.StartMoving)
     frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
-    frame.TitleContainer.TitleText:SetText("Quality of Life")
+    frame.TitleContainer.TitleText:SetText("Forever Comfort")
     CreateFrame("Button", nil, frame, "UIPanelCloseButtonDefaultAnchors")
-    table.insert(UISpecialFrames, "QualityOfLifeWindow") -- closes with Escape
+    table.insert(UISpecialFrames, "ForeverComfortWindow") -- closes with Escape
 
     local divider = frame:CreateTexture(nil, "ARTWORK")
     divider:SetColorTexture(1, 0.82, 0, 0.25)
@@ -179,7 +216,6 @@ local function create()
     headingIcon = frame:CreateTexture(nil, "ARTWORK")
     headingIcon:SetSize(32, 32)
     headingIcon:SetPoint("TOPLEFT", SIDEBAR_WIDTH + 30, -50)
-    headingIcon:SetTexture(selected.icon)
     heading = addText(frame, "GameFontNormalLarge")
     heading:SetPoint("TOPLEFT", headingIcon, "TOPRIGHT", 10, 0)
     subheading = addText(frame, "GameFontHighlightSmall")
@@ -195,7 +231,17 @@ local function create()
     end
 
     searchBox:HookScript("OnTextChanged", refresh)
-    frame:SetScript("OnShow", refresh)
+    frame:SetScript("OnShow", function()
+        inCombat = InCombatLockdown()
+        refresh()
+    end)
+    -- The first event comes just before the combat lock, so the event decides, not the lock.
+    frame:RegisterEvent("PLAYER_REGEN_DISABLED")
+    frame:RegisterEvent("PLAYER_REGEN_ENABLED")
+    frame:SetScript("OnEvent", function(self, event)
+        inCombat = event == "PLAYER_REGEN_DISABLED"
+        if self:IsShown() then refresh() end
+    end)
     Settings.OnChange(refresh)
     frame:Hide()
 end
