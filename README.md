@@ -10,9 +10,9 @@ Small helpers, each with its own on/off switch, in a window that uses the game's
 | --- | --- |
 | Dim the map while moving | Choose how visible the world map is while you move and while you stand still. It is always fully visible under your mouse. |
 
-If OneForAll is running, the map helper starts switched off, because OneForAll can fade the map too. Use only one of them for the map.
+If OneForAll, OpenMap or MapWise is running, the map helper starts switched off, because they can fade the map too. Use only one of them for that.
 
-**Status:** 0.1.0, not yet tested in the game.
+**Status:** 0.1.1, not yet tested in the game.
 
 ## Install on Windows
 

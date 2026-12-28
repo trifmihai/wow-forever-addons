@@ -2,7 +2,7 @@
 ## Title: Quality of Life
 ## Notes: Small helpers for WoW Forever, each with its own on/off switch. Type /qol to open.
 ## Author: trifmihai
-## Version: 0.1.0
+## Version: 0.1.1
 ## IconTexture: Interface\Icons\inv_misc_map02
 ## SavedVariables: QualityOfLifeDB
 ## AddonCompartmentFunc: QualityOfLife_OnAddonCompartmentClick

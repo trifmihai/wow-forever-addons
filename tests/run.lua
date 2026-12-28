@@ -157,6 +157,17 @@ test("starts off with OneForAll, and says why", function()
     assert(next(game.saved) == nil, "the automatic choice must not be saved")
 end)
 
+test("starts off with any add-on that fades the map, and names each one", function()
+    local game = start({ addons = {
+        { name = "MapWise", title = "MapWise", loaded = true },
+        { name = "OpenMap", title = "OpenMap", loaded = true },
+        { name = "OpenMap_Data", title = "OpenMap Data", loaded = true },
+    } })
+    assert(game.addon.Settings.Get("mapFade") == false)
+    local warning = game.addon.Settings.categories[1].settings[1].warning()
+    assert(warning:find("OpenMap, MapWise$"), warning)
+end)
+
 test("ignores OneForAll when it is installed but not running", function()
     local game = start({ addons = { { name = "OneForAll", title = "OneForAll", loaded = false } } })
     assert(game.addon.Settings.Get("mapFade") == true)

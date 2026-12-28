@@ -9,7 +9,7 @@ events:SetScript("OnEvent", function(self, event, name)
         if type(QualityOfLifeDB) ~= "table" then QualityOfLifeDB = {} end
         addon.Settings.Load(QualityOfLifeDB)
     elseif event == "PLAYER_LOGIN" then
-        -- Every add-on that loads at login is present now, so OneForAll can be found.
+        -- Every add-on that loads at login is present now, so other map add-ons can be found.
         EventUtil.ContinueOnAddOnLoaded("Blizzard_WorldMap", function()
             addon.WorldMap.Start(WorldMapFrame)
         end)

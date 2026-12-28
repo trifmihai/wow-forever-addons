@@ -16,11 +16,10 @@ Settings.RegisterCategory({
             type = "toggle",
             label = "Dim the map while moving",
             description = "Changes how visible the world map is when you move and when you stand still.",
-            default = function() return not Coexistence.IsOneForAllRunning() end,
+            default = function() return Coexistence.OtherMapFaders() == nil end,
             warning = function()
-                if Coexistence.IsOneForAllRunning() then
-                    return "OneForAll is running. Turn off its see-through map before you use this one."
-                end
+                local others = Coexistence.OtherMapFaders()
+                if others then return "Turn off map fading in these add-ons first: " .. others end
             end,
         },
         {
