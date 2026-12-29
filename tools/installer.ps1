@@ -3,7 +3,8 @@
 param(
     [Parameter(Mandatory)][ValidateSet('Install', 'Uninstall')][string]$Action,
     [string]$Game,
-    [string]$BackupFolder
+    [string]$BackupFolder,
+    [string]$GameProcess = 'Wow*'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -52,8 +53,13 @@ function Select-Game {
     $found[$choice - 1]
 }
 
-function Assert-GameClosed {
-    if (Get-Process -Name 'Wow*' -ErrorAction SilentlyContinue) { throw 'World of Warcraft is running. Close it and try again.' }
+function Test-GameRunning { [bool](Get-Process -Name $GameProcess -ErrorAction SilentlyContinue) }
+
+function Get-FileList([string]$folder) {
+    $root = (Get-Item -LiteralPath $folder).FullName.TrimEnd('\', '/')
+    $names = Get-ChildItem -LiteralPath $root -Recurse -File -Force | Where-Object Name -ne $marker |
+        ForEach-Object { $_.FullName.Substring($root.Length + 1) }
+    ($names | Sort-Object) -join '|'
 }
 
 function Backup-Settings([string]$gameFolder) {
@@ -111,6 +117,24 @@ function Install-AddOns([string]$gameFolder) {
     Write-Host 'Done. Start the game and type /comfort in chat.'
 }
 
+# The game reads add-on files only when it starts or reloads, so their text can change while it runs. New or
+# removed files need a restart, and the game writes its settings when it closes, so neither is touched here.
+function Update-AddOns([string]$gameFolder) {
+    $target = Join-Path $gameFolder 'Interface/AddOns'
+    $addons = @(Get-ChildItem -LiteralPath $source -Directory)
+    $old = @($renamed.Keys | Where-Object { Test-Ours (Join-Path $target $_) })
+    $different = @($addons | Where-Object {
+        $place = Join-Path $target $_.Name
+        -not (Test-Ours $place) -or (Get-FileList $place) -ne (Get-FileList $_.FullName)
+    })
+    if ($old.Count -or $different.Count) { throw 'World of Warcraft is running, and this update needs it closed. Close it and try again.' }
+    foreach ($addon in $addons) {
+        Get-ChildItem -LiteralPath $addon.FullName -Force | Copy-Item -Destination (Join-Path $target $addon.Name) -Recurse -Force
+        Write-Host "Updated $($addon.Name)"
+    }
+    Write-Host 'Done. Type /reload in the game to use the new version.'
+}
+
 function Uninstall-AddOns([string]$gameFolder) {
     $target = Join-Path $gameFolder 'Interface/AddOns'
     $ours = @()
@@ -125,10 +149,13 @@ function Uninstall-AddOns([string]$gameFolder) {
 }
 
 try {
-    Assert-GameClosed
+    $running = Test-GameRunning
+    if ($running -and $Action -eq 'Uninstall') { throw 'World of Warcraft is running. Close it and try again.' }
     $gameFolder = Select-Game
     Write-Host "Game: $gameFolder"
-    if ($Action -eq 'Install') { Install-AddOns $gameFolder } else { Uninstall-AddOns $gameFolder }
+    if ($Action -eq 'Uninstall') { Uninstall-AddOns $gameFolder }
+    elseif ($running) { Update-AddOns $gameFolder }
+    else { Install-AddOns $gameFolder }
 } catch {
     Write-Host "Stopped: $($_.Exception.Message)" -ForegroundColor Red
     exit 1

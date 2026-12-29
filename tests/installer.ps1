@@ -7,9 +7,11 @@ $game = Join-Path $root 'World of Warcraft/_forever_'
 $addons = Join-Path $game 'Interface/AddOns'
 $ours = Join-Path $addons 'ForeverComfort'
 $backups = Join-Path $root 'backups'
+# The tests decide whether the game runs, so they also work while the real one is open.
+$process = 'no-such-game'
 
 function Invoke-Installer([string]$action, [string]$folder = (Split-Path $game -Parent)) {
-    & $shell -NoProfile -ExecutionPolicy Bypass -File $installer -Action $action -Game $folder -BackupFolder $backups | Out-Host
+    & $shell -NoProfile -ExecutionPolicy Bypass -File $installer -Action $action -Game $folder -BackupFolder $backups -GameProcess $process | Out-Host
     $LASTEXITCODE
 }
 function Assert([bool]$condition, [string]$message) {
@@ -31,6 +33,21 @@ try {
     Start-Sleep -Seconds 1
     Assert ((Invoke-Installer Install) -eq 0) 'installs again over itself'
     Assert (-not (Test-Path (Join-Path $ours 'old.lua'))) 'removes files left by an older version'
+
+    $process = (Get-Process -Id $PID).ProcessName # this test plays the running game
+    $toc = Join-Path $ours 'ForeverComfort.toc'
+    $before = @(Get-ChildItem $backups).Count
+    Set-Content $toc 'an older version'
+    Assert ((Invoke-Installer Install) -eq 0) 'updates while the game runs'
+    Assert ((Get-Content $toc -Raw) -match '## Version') 'replaces the older text'
+    Assert (@(Get-ChildItem $backups).Count -eq $before) 'leaves the settings alone while the game runs'
+    Set-Content $toc 'an older version'
+    Set-Content (Join-Path $ours 'old.lua') 'from an older version'
+    Assert ((Invoke-Installer Install) -eq 1) 'needs the game closed when files come or go'
+    Assert ((Get-Content $toc) -eq 'an older version') 'and then changes nothing'
+    Assert ((Invoke-Installer Uninstall) -eq 1) 'does not uninstall while the game runs'
+    Assert (Test-Path $toc) 'and keeps the add-on'
+    $process = 'no-such-game'
 
     $old = Join-Path $addons 'QualityOfLife'
     $saved = Join-Path $game 'WTF/Account/ONE/SavedVariables'

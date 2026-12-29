@@ -2,7 +2,7 @@
 ## Title: Forever Comfort
 ## Notes: Small helpers for WoW Forever, each with its own on/off switch. Type /comfort to open.
 ## Author: trifmihai
-## Version: 0.4.1
+## Version: 0.4.2
 ## IconTexture: Interface\AddOns\ForeverComfort\icon
 ## SavedVariables: ForeverComfortDB
 ## SavedVariablesPerCharacter: ForeverComfortCharDB

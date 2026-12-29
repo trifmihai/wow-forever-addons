@@ -14,7 +14,7 @@ Small helpers, each with its own on/off switch, in a window that uses the game's
 
 If OneForAll, OpenMap or MapWise is running, the map helper starts switched off, because they can fade the map too. Use only one of them for that. The minimap helper does the same next to OpenMap - MiniMap, Forever Minimap or Overlook.
 
-**Status:** 0.4.1, in early use. The [game test](docs/sources.md) is only partly done.
+**Status:** 0.4.2, in early use. The [game test](docs/sources.md) is only partly done.
 
 ## Install on Windows
 
@@ -22,6 +22,8 @@ If OneForAll, OpenMap or MapWise is running, the map helper starts switched off,
 2. Close the game.
 3. Double-click `Install.cmd`. It saves a copy of your game settings in `Documents\WoW Forever Backups`, then copies the add-ons into the game.
 4. Start the game and type `/comfort`.
+
+To update later, you can often leave the game open: run `Install.cmd`, then type `/reload` in the game. If an update needs the game closed, the installer says so and changes nothing.
 
 If you had the add-on under its old name, Quality of Life, the installer moves your settings over and removes the old copy.
 

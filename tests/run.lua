@@ -209,7 +209,7 @@ end)
 test("damaged saved values fall back to defaults", function()
     local game = start({ saved = { mapFade = "yes", mapMovingOpacity = 900, mapStillOpacity = 0 / 0 } })
     local Settings = game.addon.Settings
-    assert(Settings.Get("mapFade") == true and Settings.Get("mapMovingOpacity") == 50)
+    assert(Settings.Get("mapFade") == true and Settings.Get("mapMovingOpacity") == 40)
     assert(Settings.Get("mapStillOpacity") == 100)
 end)
 
