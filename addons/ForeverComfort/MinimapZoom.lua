@@ -15,10 +15,7 @@ local function rotates()
 end
 
 Settings.RegisterCategory({
-    key = "minimap",
-    name = "Minimap",
-    description = "Helpers for the small round map.",
-    icon = [[Interface\Icons\inv_misc_spyglass_03]],
+    key = "maps", -- joins the category in WorldMap.lua
     settings = {
         {
             key = "minimapWide",

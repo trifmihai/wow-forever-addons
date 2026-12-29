@@ -6,9 +6,9 @@ local WorldMap = {}
 addon.WorldMap = WorldMap
 
 Settings.RegisterCategory({
-    key = "worldMap",
-    name = "World Map",
-    description = "Helpers for the large map.",
+    key = "maps",
+    name = "Maps",
+    description = "Helpers for the world map and the minimap.",
     icon = [[Interface\Icons\inv_misc_map02]],
     settings = {
         {

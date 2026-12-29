@@ -223,11 +223,11 @@ end)
 test("a second feature can join an existing category", function()
     local Settings = start().addon.Settings
     local before = #Settings.categories
-    Settings.RegisterCategory({ key = "worldMap", settings = {
+    Settings.RegisterCategory({ key = "maps", settings = {
         { key = "another", type = "toggle", label = "Another", description = "", default = true },
     } })
     assert(#Settings.categories == before and Settings.Get("another") == true)
-    assert(Settings.categories[1].settings[4].key == "another")
+    assert(Settings.categories[1].settings[#Settings.categories[1].settings].key == "another")
 end)
 
 local function foreverLink(on, loaded)
@@ -470,7 +470,7 @@ test("a rotating minimap is left alone, and the window says why", function()
     game.rotating = true
     game.wheel(-1)
     assert(not game.view.shown)
-    local setting = game.addon.Settings.categories[2].settings[1]
+    local setting = game.addon.Settings.categories[1].settings[4]
     assert(setting.key == "minimapWide" and setting.status():find("Rotate Minimap"))
 end)
 
@@ -482,11 +482,19 @@ test("the wider view is remembered, and damaged values are ignored", function()
     assert(wideMinimap({ minimapSaved = { minimapReach = "far" } }).minimapSaved.minimapReach == nil)
 end)
 
+test("both map helpers share the Maps category", function()
+    local categories = start({}).addon.Settings.categories
+    assert(#categories == 2 and categories[1].name == "Maps" and categories[2].name == "Connections")
+    local keys = {}
+    for _, setting in ipairs(categories[1].settings) do table.insert(keys, setting.key) end
+    assert(table.concat(keys, " ") == "mapFade mapMovingOpacity mapStillOpacity minimapWide minimapReach")
+end)
+
 test("the wider minimap starts off next to another add-on that does it, but not next to OpenMap itself", function()
     local companion = { name = "OpenMap_MiniMap", title = "OpenMap - MiniMap", loaded = true }
     local game = start({ addons = { companion } })
     assert(game.addon.Settings.Get("minimapWide") == false)
-    assert(game.addon.Settings.categories[2].settings[1].warning():find("OpenMap MiniMap"))
+    assert(game.addon.Settings.categories[1].settings[4].warning():find("OpenMap MiniMap"))
     assert(start({ addons = { { name = "OpenMap", loaded = true } } }).addon.Settings.Get("minimapWide") == true)
 end)
 
@@ -589,16 +597,16 @@ test("the window opens, searches, switches and closes", function()
     for _, object in ipairs(created) do
         if object.scripts.OnClick and not object.template then table.insert(categories, object) end
     end
-    categories[3].scripts.OnClick(categories[3])
+    categories[2].scripts.OnClick(categories[2])
     assert(shows("Connections"), "switches category")
     local icons = 0
     for _, object in ipairs(created) do
-        if object.texture == game.addon.Settings.categories[3].icon then icons = icons + 1 end
+        if object.texture == game.addon.Settings.categories[2].icon then icons = icons + 1 end
     end
     assert(icons == 2, "the heading shows the category's own icon")
     local reload = find("UIPanelButtonTemplate")[1]
     assert(reload.shown and reload.enabled, "offers a reload")
-    assert(shows("0/1") and shows("1/1"), "counts both categories")
+    assert(shows("1/2") and shows("1/1"), "counts both categories")
     game.combat = true
     reload.scripts.OnClick(reload)
     window.scripts.OnEvent(window, "PLAYER_REGEN_DISABLED")

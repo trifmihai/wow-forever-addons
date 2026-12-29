@@ -18,7 +18,7 @@ Checked on 2026-12-28 against [Blizzard's interface code](https://github.com/Get
 | The minimap's zoom steps are fixed: an add-on can only pick one (`GetZoomLevels`, `SetZoom`) and read its reach (`C_Minimap.GetViewRadius`) | `Blizzard_Minimap/Mainline/Minimap.lua`, `Blizzard_APIDocumentationGenerated/MinimapFrameAPIDocumentation.lua`, `MinimapDocumentation.lua` | These functions are the same |
 | Laying a zone map over the minimap at the right scale, with its round mask | `Blizzard_HybridMinimap/Blizzard_HybridMinimap.lua` and `.xml` | Same |
 | Zone map tiles and explored areas, `GetPlayerMapPosition`, `GetMapWorldSize`, `GetMapRectOnMap` | `Blizzard_SharedMapDataProviders/MapExplorationDataProvider.lua`, `Blizzard_APIDocumentationGenerated/MapDocumentation.lua` | Same |
-| `GetPlayerFacing` (can be nil), icon `inv_misc_spyglass_03`, `Interface\Minimap\MinimapArrow` | `Blizzard_APIDocumentationGenerated/PlayerScriptDocumentation.lua` | Same |
+| `GetPlayerFacing` (can be nil), `Interface\Minimap\MinimapArrow` | `Blizzard_APIDocumentationGenerated/PlayerScriptDocumentation.lua` | Same |
 
 Rules: [Blizzard's add-on policy](https://us.forums.blizzard.com/en/wow/t/ui-add-on-development-policy/24534).
 
@@ -27,5 +27,6 @@ Rules: [Blizzard's add-on policy](https://us.forums.blizzard.com/en/wow/t/ui-add
 | Date | Add-on | Game build | Result |
 | --- | --- | --- | --- |
 | 2026-12-28 | 0.1.0 | 1.60.1.71619 | Partial. The player reports that it works well. Screenshots show the window opening with the game's own look, and the map dimmed at the 50% setting, which is also the game's own level. |
+| 2026-12-29 | 0.4.0 | Not noted | Window look only. A screenshot shows the window open with the categories World Map, Minimap and Connections, a warning line and both map sliders, at 40% and 100%. The wider minimap itself is not confirmed. |
 
 Still to check: a setting other than 50%, combat, `taint.log`, the profiler numbers and uninstalling in the real game.
