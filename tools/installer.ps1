@@ -129,7 +129,11 @@ function Update-AddOns([string]$gameFolder) {
     })
     if ($old.Count -or $different.Count) { throw 'World of Warcraft is running, and this update needs it closed. Close it and try again.' }
     foreach ($addon in $addons) {
-        Get-ChildItem -LiteralPath $addon.FullName -Force | Copy-Item -Destination (Join-Path $target $addon.Name) -Recurse -Force
+        foreach ($name in (Get-FileList $addon.FullName) -split '\|') {
+            $from, $to = (Join-Path $addon.FullName $name), (Join-Path $target "$($addon.Name)/$name")
+            # Files that did not change are left alone, because the game may be holding them open.
+            if ((Get-FileHash -LiteralPath $from).Hash -ne (Get-FileHash -LiteralPath $to).Hash) { Copy-Item -LiteralPath $from -Destination $to -Force }
+        }
         Write-Host "Updated $($addon.Name)"
     }
     Write-Host 'Done. Type /reload in the game to use the new version.'
