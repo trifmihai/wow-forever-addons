@@ -10,12 +10,12 @@ Small helpers, each with its own on/off switch, in a window that uses the game's
 | --- | --- |
 | Dim the map while moving | Choose how visible the world map is while you move and while you stand still. It is always fully visible under your mouse. |
 | Zoom the minimap out further | Keep scrolling out past the game's limit, up to a distance you choose. The wider view is drawn from the game's zone map, so it shows the land and you, but no tracking dots or other add-ons' pins. It is always round, so it does not fill a square minimap. |
-| Show the whispers you send in blue | Tells your own lines apart from the other person's, for normal and Battle.net whispers. The game's chat settings can only change both together. |
+| Color the other person's whispers | Pick a color for the whispers you receive, normal and Battle.net, so they stand apart from yours. The game's chat settings can only change both together. |
 | Turn on ForeverLink | Turns the separate [ForeverLink](https://wowforeverlink.com) add-on on or off for this character. It is turned on once for each character; after that your choice stays. A change needs a reload, and the window offers one. |
 
 If OneForAll, OpenMap or MapWise is running, the map helper starts switched off, because they can fade the map too. Use only one of them for that. The minimap helper does the same next to OpenMap - MiniMap, Forever Minimap or Overlook.
 
-**Status:** 0.5.0, in early use. The [game test](docs/sources.md) is only partly done.
+**Status:** 0.5.1, in early use. The [game test](docs/sources.md) is only partly done.
 
 ## Install on Windows
 
@@ -28,7 +28,7 @@ To update later, you can often leave the game open: run `Install.cmd`, then type
 
 If you had the add-on under its old name, Quality of Life, the installer moves your settings over and removes the old copy.
 
-`Uninstall.cmd` removes only the add-ons that this installer added. The game itself remembers chat colors, so switch off the blue whispers on each character first.
+`Uninstall.cmd` removes only the add-ons that this installer added. The game itself remembers chat colors, so switch off the whisper color on each character first.
 
 ## For developers
 

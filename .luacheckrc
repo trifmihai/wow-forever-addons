@@ -7,20 +7,20 @@ globals = {
 -- Only names confirmed in Blizzard's Forever interface code go here.
 read_globals = {
     "C_AddOns", "C_Map", "C_MapExplorationInfo", "C_Minimap", "C_Timer", "ChangeChatColor", "ChatTypeInfo",
-    "CreateFrame", "Enum", "EventUtil",
+    "CreateColorFromHexString", "CreateFrame", "Enum", "EventUtil",
     "GetCVarBool", "GetPlayerFacing", "InCombatLockdown", "IsPlayerMoving", "Minimap",
     "MinimalSliderWithSteppersMixin", "PlaySound", "ReloadUI", "SOUNDKIT", "SettingsCheckboxMixin",
-    "SettingsTooltip", "UIParent", "UISpecialFrames", "UnitGUID", "WorldMapFrame", "hooksecurefunc",
+    "SettingsColorSwatchMixin", "SettingsTooltip", "UIParent", "UISpecialFrames", "UnitGUID", "WorldMapFrame", "hooksecurefunc",
     "issecretvalue", "strtrim",
 }
 -- The tests stand in for the game, so they define its functions themselves.
 files["tests"] = {
     globals = {
         "C_AddOns", "C_Map", "C_MapExplorationInfo", "C_Minimap", "C_Timer", "ChangeChatColor", "ChatTypeInfo",
-        "CreateFrame", "Enum", "EventUtil",
+        "CreateColorFromHexString", "CreateFrame", "Enum", "EventUtil",
         "GetCVarBool", "GetPlayerFacing", "InCombatLockdown", "IsPlayerMoving", "Minimap",
         "MinimalSliderWithSteppersMixin", "PlaySound", "ReloadUI", "SOUNDKIT", "SettingsCheckboxMixin",
-        "UIParent", "UISpecialFrames", "UnitGUID", "WorldMapFrame", "hooksecurefunc", "issecretvalue",
+        "SettingsColorSwatchMixin", "UIParent", "UISpecialFrames", "UnitGUID", "WorldMapFrame", "hooksecurefunc", "issecretvalue",
         "strtrim",
     },
 }

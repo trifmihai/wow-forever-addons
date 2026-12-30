@@ -23,9 +23,10 @@ These describe the window as it is built today. Follow them for every new helper
 | --- | --- | --- |
 | On or off | `toggle` | `key`, `label`, `description`, `default` |
 | An amount in percent | `slider` under its toggle | the same, plus `parent`, `min`, `max`, `step` |
+| A color | `color` under its toggle | the same, plus `parent`. `default` is `ffrrggbb` |
 | Something the game keeps itself | `toggle` with `read` and `write` instead of `default` | plus `available` when it can be missing |
 
-- Every helper has one toggle. Its sliders come right after it and are greyed out when it is off.
+- Every helper has one toggle. Its sliders and colors come right after it and are greyed out when it is off.
 - Sliders show whole percentages. Another unit needs a change to the shared window first.
 - `available` returning false greys out the switch. Always say why in `status`.
 - `status` is a line that is read again each time the window refreshes.
@@ -48,6 +49,7 @@ Use only the game's own parts. The one custom picture is the add-on's icon.
 | Close button, search box | `UIPanelCloseButtonDefaultAnchors`, `SearchBoxTemplate` |
 | Switch | `SettingsCheckboxTemplate` |
 | Slider | `MinimalSliderWithSteppersTemplate`, 210 wide, value on the right |
+| Color | `SettingsColorSwatchTemplate`, in line with the left end of the sliders. It opens the game's own color picker |
 | Button | `UIPanelButtonTemplate`, 120 x 22 |
 | Category in the list | 26 high, 28 apart, 18 x 18 icon, `Options_List_Active` and `Options_List_Hover` |
 | Heading | `GameFontNormalLarge` with a 32 x 32 icon, description in `GameFontHighlightSmall` |

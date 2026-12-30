@@ -47,9 +47,10 @@ Do this once with OneForAll on, then once with it off.
    - Fight while it is zoomed out, then `/reload`. It comes back at the same zoom.
    - Turn on Rotate Minimap in Edit Mode. The game's own minimap returns, and the window says why.
 10. Check **Messages**, with normal and Battle.net whispers:
-    - Send and receive a whisper. Yours is blue, the other keeps its color. Lines already in the chat window change too.
-    - Pick another Whisper color in the game's chat settings. Only the received side keeps it.
-    - Log out and in. Your side is still blue.
+    - Send and receive a whisper. The other person's is blue, yours keeps its color. Lines already in the chat window change too.
+    - Click the color square. The game's color picker opens in front of the window. The chat changes while you drag, Okay keeps the color and Cancel brings the old one back.
+    - Pick another Whisper color in the game's chat settings. Only your side keeps it.
+    - Log out and in. The other person's side still has your color.
     - Turn the switch off. Both sides have the same color again, also after another login.
 11. Log out. Open `Logs\taint.log` in the game's `_forever_` folder and search for `ForeverComfort`.
 

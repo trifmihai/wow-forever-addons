@@ -70,10 +70,14 @@ local function start(options)
         table.insert(game.frames, frame)
         return frame
     end
-    -- The game's chat colours. Every change is announced, and a timer of 0 runs on the next frame.
+    -- The game's chat colors. Every change is announced, and a timer of 0 runs on the next frame.
     game.timers, game.colors = {}, options.colors or {}
     for name, red in pairs({ WHISPER = 1, WHISPER_INFORM = 1, BN_WHISPER = 0, BN_WHISPER_INFORM = 0 }) do
         game.colors[name] = game.colors[name] or { r = red, g = 0.5, b = 1 }
+    end
+    CreateColorFromHexString = function(hex)
+        local function part(from) return tonumber(hex:sub(from, from + 1), 16) / 255 end
+        return { r = part(3), g = part(5), b = part(7) }
     end
     ChatTypeInfo = game.colors
     ChangeChatColor = function(name, r, g, b)
@@ -515,47 +519,58 @@ local function chat(options)
     game.chatEvents = game.frames[#game.frames]
     return game
 end
-local function isBlue(color) return color.r == 0.3 and color.g == 0.65 and color.b == 1 end
+local function isBlue(color)
+    return math.abs(color.r - 0.3) < 0.01 and math.abs(color.g - 0.65) < 0.01 and color.b == 1
+end
 
-test("whispers you send are blue, and those you receive keep their colour", function()
+test("the other person's whispers are blue at first, and yours keep their color", function()
     local colors = chat().colors
-    assert(isBlue(colors.WHISPER_INFORM) and isBlue(colors.BN_WHISPER_INFORM))
-    assert(colors.WHISPER.r == 1 and colors.BN_WHISPER.r == 0)
+    assert(isBlue(colors.WHISPER) and isBlue(colors.BN_WHISPER))
+    assert(colors.WHISPER_INFORM.r == 1 and colors.BN_WHISPER_INFORM.r == 0)
 end)
 
-test("switching the blue off gives both sides the same colour again", function()
+test("a picked color applies straight away, and a broken saved one falls back", function()
     local game = chat()
-    game.addon.Settings.Set("whisperSentBlue", false)
-    assert(game.colors.WHISPER_INFORM.r == 1 and game.colors.BN_WHISPER_INFORM.r == 0)
-    assert(game.characterSaved.whisperSentBlue == nil)
+    game.addon.Settings.Set("whisperColor", "ffff0000")
+    for _, name in ipairs({ "WHISPER", "BN_WHISPER" }) do
+        local color = game.colors[name]
+        assert(color.r == 1 and color.g == 0 and color.b == 0)
+    end
+    assert(isBlue(chat({ saved = { whisperColor = "red" } }).colors.WHISPER))
 end)
 
-test("the blue is undone on a character that still has it, and left alone on one that never did", function()
-    local off = { whisperSentBlue = false }
-    local blue = { r = 0.3, g = 0.65, b = 1 }
-    local game = chat({ saved = off, characterSaved = { whisperSentBlue = true }, colors = { WHISPER_INFORM = blue } })
-    assert(game.colors.WHISPER_INFORM.r == 1)
-    game = chat({ saved = off, colors = { WHISPER_INFORM = { r = 0.9, g = 0, b = 0 } } })
-    assert(game.colors.WHISPER_INFORM.r == 0.9 and not game.colorChanges, "the player's own colour")
+test("switching the color off gives both sides the same color again", function()
+    local game = chat()
+    game.addon.Settings.Set("whisperColored", false)
+    assert(game.colors.WHISPER.r == 1 and game.colors.BN_WHISPER.r == 0)
+    assert(game.characterSaved.whisperColored == nil)
 end)
 
-test("waits for the game's colours when they are not there yet", function()
-    local waiting = { whisperSentBlue = true }
-    local game = chat({ saved = { whisperSentBlue = false }, characterSaved = waiting, colors = { WHISPER = {} } })
-    assert(not game.colorChanges and game.characterSaved.whisperSentBlue)
-    ChangeChatColor("WHISPER", 1, 0.5, 1)
+test("the color is undone on a character that still has it, and left alone on one that never did", function()
+    local off, red = { whisperColored = false }, { r = 0.9, g = 0, b = 0 }
+    local game = chat({ saved = off, characterSaved = { whisperColored = true }, colors = { WHISPER = red } })
+    assert(game.colors.WHISPER.r == 1)
+    game = chat({ saved = off, colors = { WHISPER = red } })
+    assert(game.colors.WHISPER.r == 0.9 and not game.colorChanges, "the player's own color")
+end)
+
+test("waits for the game's colors when they are not there yet", function()
+    local waiting = { whisperColored = true }
+    local game = chat({ saved = { whisperColored = false }, characterSaved = waiting, colors = { WHISPER_INFORM = {} } })
+    assert(not game.colorChanges and game.characterSaved.whisperColored)
+    ChangeChatColor("WHISPER_INFORM", 1, 0.5, 1)
     game:nextFrame()
-    assert(game.colors.WHISPER_INFORM.r == 1 and not game.characterSaved.whisperSentBlue)
+    assert(game.colors.WHISPER.r == 1 and not game.characterSaved.whisperColored)
 end)
 
-test("a new whisper colour in the chat settings only changes the received side", function()
+test("a new whisper color in the chat settings only changes your side", function()
     local game = chat()
     ChangeChatColor("WHISPER", 0, 1, 0)
     ChangeChatColor("WHISPER_INFORM", 0, 1, 0)
     game:nextFrame()
-    assert(game.colors.WHISPER.g == 1 and isBlue(game.colors.WHISPER_INFORM))
+    assert(game.colors.WHISPER_INFORM.g == 1 and isBlue(game.colors.WHISPER))
     assert(#game.timers == 0, "and then it rests")
-    ChangeChatColor("WHISPER_INFORM", 1, 0, 0)
+    ChangeChatColor("WHISPER", 1, 0, 0)
     assert(#game.timers == 0, "another add-on's choice is not fought")
 end)
 
@@ -616,7 +631,7 @@ test("the window opens, searches, switches and closes", function()
     UIParent, UISpecialFrames, SlashCmdList, SOUNDKIT = {}, {}, {}, {}
     PlaySound = function() end
     strtrim = function(text) return text:match("^%s*(.-)%s*$") end
-    SettingsCheckboxMixin = { Event = {} }
+    SettingsCheckboxMixin, SettingsColorSwatchMixin = { Event = {} }, { Event = {} }
     MinimalSliderWithSteppersMixin = { Event = {}, Label = { Right = 2 } }
     WorldMapFrame, Minimap = new(), new()
     function Minimap.GetZoom() return 0 end
@@ -666,6 +681,14 @@ test("the window opens, searches, switches and closes", function()
     for _, object in ipairs(created) do
         if object.scripts.OnClick and not object.template then table.insert(categories, object) end
     end
+    categories[2].scripts.OnClick(categories[2])
+    local swatch = find("SettingsColorSwatchTemplate")[1]
+    assert(swatch.enabled and swatch.value == "ff4da6ff", "shows the color")
+    swatch.callbacks[1](nil, "ff00ff00")
+    assert(ForeverComfortDB.whisperColor == "ff00ff00" and swatch.value == "ff00ff00", "the picked color is saved and shown")
+    find("SettingsCheckboxTemplate")[3].callbacks[1](nil, false)
+    assert(not swatch.enabled, "the color is off with its switch")
+    find("SettingsCheckboxTemplate")[3].callbacks[1](nil, true)
     categories[3].scripts.OnClick(categories[3])
     assert(shows("Connections"), "switches category")
     local icons = 0

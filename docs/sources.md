@@ -20,6 +20,7 @@ Checked on 2026-12-28 against [Blizzard's interface code](https://github.com/Get
 | Zone map tiles and explored areas, `GetPlayerMapPosition`, `GetMapWorldSize`, `GetMapRectOnMap` | `Blizzard_SharedMapDataProviders/MapExplorationDataProvider.lua`, `Blizzard_APIDocumentationGenerated/MapDocumentation.lua` | Same |
 | `GetPlayerFacing` (can be nil), `Interface\Minimap\MinimapArrow` | `Blizzard_APIDocumentationGenerated/PlayerScriptDocumentation.lua` | Same |
 | Whisper colors: `ChangeChatColor`, `ChatTypeInfo`, `UPDATE_CHAT_COLOR`. The chat settings change `WHISPER` and `WHISPER_INFORM` together, and the same for `BN_WHISPER` | `Blizzard_ChatFrame/Mainline/ChatConfigFrame.lua`, `Blizzard_ChatFrameBase/Mainline/ChatFrameOverrides.lua`, `Shared/ChatTypeInfoConstants.lua` | These parts are the same |
+| Color square `SettingsColorSwatchTemplate`, which opens `ColorPickerFrame` | `Blizzard_Settings_Shared/Blizzard_SettingControls.lua` and `.xml`, `Blizzard_ColorPickerFrame/Mainline/ColorPickerFrame.lua` | Same |
 | Icon `UI_Chat` | `Blizzard_Communities/CommunitiesFrame.xml` | Same |
 
 Rules: [Blizzard's add-on policy](https://us.forums.blizzard.com/en/wow/t/ui-add-on-development-policy/24534).
