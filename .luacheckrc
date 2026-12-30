@@ -6,17 +6,21 @@ globals = {
 }
 -- Only names confirmed in Blizzard's Forever interface code go here.
 read_globals = {
-    "C_AddOns", "CreateFrame", "Enum", "EventUtil", "InCombatLockdown", "IsPlayerMoving",
+    "C_AddOns", "C_Timer", "ChangeChatColor", "ChatTypeInfo",
+    "CreateColorFromHexString", "CreateFrame", "Enum", "EventUtil",
+    "InCombatLockdown", "IsPlayerMoving",
     "MinimalSliderWithSteppersMixin", "PlaySound", "ReloadUI", "SOUNDKIT", "SettingsCheckboxMixin",
-    "SettingsTooltip", "UIParent", "UISpecialFrames", "UnitGUID", "WorldMapFrame", "hooksecurefunc",
+    "SettingsColorSwatchMixin", "SettingsTooltip", "UIParent", "UISpecialFrames", "UnitGUID", "WorldMapFrame", "hooksecurefunc",
     "issecretvalue", "strtrim",
 }
 -- The tests stand in for the game, so they define its functions themselves.
 files["tests"] = {
     globals = {
-        "C_AddOns", "CreateFrame", "Enum", "EventUtil", "InCombatLockdown", "IsPlayerMoving",
+        "C_AddOns", "C_Timer", "ChangeChatColor", "ChatTypeInfo",
+        "CreateColorFromHexString", "CreateFrame", "Enum", "EventUtil",
+        "InCombatLockdown", "IsPlayerMoving",
         "MinimalSliderWithSteppersMixin", "PlaySound", "ReloadUI", "SOUNDKIT", "SettingsCheckboxMixin",
-        "UIParent", "UISpecialFrames", "UnitGUID", "WorldMapFrame", "hooksecurefunc", "issecretvalue",
+        "SettingsColorSwatchMixin", "UIParent", "UISpecialFrames", "UnitGUID", "WorldMapFrame", "hooksecurefunc", "issecretvalue",
         "strtrim",
     },
 }

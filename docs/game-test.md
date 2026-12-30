@@ -37,7 +37,14 @@ Do this once with OneForAll on, then once with it off.
    - Turn it on again, but start a fight before reloading. The button is grey until the fight ends.
    - In the game's AddOns list, another character still has its own setting.
    - Without ForeverLink installed, the switch is grey and says so.
-9. Log out. Open `Logs\taint.log` in the game's `_forever_` folder and search for `ForeverComfort`.
+9. After an update from 0.4 or 0.5, the minimap is the game's own again, also inside buildings, and the world map settings are kept.
+10. Check **Messages**, with normal and Battle.net whispers:
+    - Send and receive a whisper. The other person's is blue, yours keeps its color. Lines already in the chat window change too.
+    - Click the color square. The game's color picker opens in front of the window. The chat changes while you drag, Okay keeps the color and Cancel brings the old one back.
+    - Pick another Whisper color in the game's chat settings. Only your side keeps it.
+    - Log out and in. The other person's side still has your color.
+    - Turn the switch off. Both sides have the same color again, also after another login.
+11. Log out. Open `Logs\taint.log` in the game's `_forever_` folder and search for `ForeverComfort`.
 
 ## Pass
 

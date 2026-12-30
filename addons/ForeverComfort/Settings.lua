@@ -28,6 +28,7 @@ end
 
 local function isValid(setting, value)
     if setting.type == "toggle" then return type(value) == "boolean" end
+    if setting.type == "color" then return type(value) == "string" and value:match("^%x%x%x%x%x%x%x%x$") ~= nil end
     return type(value) == "number" and value >= setting.min and value <= setting.max
 end
 

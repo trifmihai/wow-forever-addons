@@ -9,11 +9,12 @@ Small helpers, each with its own on/off switch, in a window that uses the game's
 | Helper | What it does |
 | --- | --- |
 | Dim the map while moving | Choose how visible the world map is while you move and while you stand still. It is always fully visible under your mouse. |
+| Color the other person's whispers | Pick a color for the whispers you receive, normal and Battle.net, so they stand apart from yours. The game's chat settings can only change both together. |
 | Turn on ForeverLink | Turns the separate [ForeverLink](https://wowforeverlink.com) add-on on or off for this character. It is turned on once for each character; after that your choice stays. A change needs a reload, and the window offers one. |
 
 If OneForAll, OpenMap or MapWise is running, the map helper starts switched off, because they can fade the map too. Use only one of them for that.
 
-**Status:** 0.3.0, in early use. The [game test](docs/sources.md) is only partly done.
+**Status:** 0.6.0, in early use. The [game test](docs/sources.md) is only partly done.
 
 ## Install on Windows
 
@@ -22,9 +23,11 @@ If OneForAll, OpenMap or MapWise is running, the map helper starts switched off,
 3. Double-click `Install.cmd`. It saves a copy of your game settings in `Documents\WoW Forever Backups`, then copies the add-ons into the game.
 4. Start the game and type `/comfort`.
 
+To update later, you can often leave the game open: run `Install.cmd`, then type `/reload` in the game. If an update needs the game closed, the installer says so and changes nothing.
+
 If you had the add-on under its old name, Quality of Life, the installer moves your settings over and removes the old copy.
 
-`Uninstall.cmd` removes only the add-ons that this installer added.
+`Uninstall.cmd` removes only the add-ons that this installer added. The game itself remembers chat colors, so switch off the whisper color on each character first.
 
 ## For developers
 

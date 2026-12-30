@@ -60,6 +60,29 @@ local function createSlider(row, setting)
     row.refresh = function() slider:SetEnabled(Settings.Get(setting.parent)) end
 end
 
+-- The game's own color square. A click opens the game's color picker.
+local function createColor(row, setting)
+    local swatch = CreateFrame("Button", nil, row, "SettingsColorSwatchTemplate")
+    swatch:SetPoint("TOPLEFT", ROW_WIDTH - 260, 0)
+    swatch:Init(Settings.Get(setting.key), function()
+        SettingsTooltip:SetText(setting.label)
+        SettingsTooltip:AddLine(setting.description, 1, 1, 1, true)
+    end, function() return CreateColorFromHexString(Settings.Get(setting.key)) end)
+    swatch:RegisterCallback(SettingsColorSwatchMixin.Event.OnValueChanged, function(_, value)
+        Settings.Set(setting.key, value)
+    end, row)
+
+    row.label:SetPoint("TOPLEFT", 40, -2)
+    row.refresh = function()
+        local enabled = Settings.Get(setting.parent)
+        swatch:SetValue(Settings.Get(setting.key))
+        swatch:SetEnabled(enabled)
+        swatch:SetAlpha(enabled and 1 or 0.4)
+    end
+end
+
+local CONTROLS = { toggle = createToggle, slider = createSlider, color = createColor }
+
 -- An optional line that says what is true now, with an optional button under it.
 local function addStatus(row, setting, above, textWidth)
     local status = addText(row, "GameFontHighlightSmall", textWidth)
@@ -91,10 +114,10 @@ end
 
 local function createRow(setting)
     local row = CreateFrame("Frame", nil, frame)
-    local textWidth = setting.type == "slider" and ROW_WIDTH - 320 or ROW_WIDTH - 50
+    local textWidth = setting.type == "toggle" and ROW_WIDTH - 50 or ROW_WIDTH - 320
     row.label = addText(row, "GameFontHighlight", textWidth)
     row.label:SetText(setting.label)
-    if setting.type == "toggle" then createToggle(row, setting) else createSlider(row, setting) end
+    CONTROLS[setting.type](row, setting)
 
     local description = addText(row, "GameFontDisableSmall", textWidth)
     description:SetPoint("TOPLEFT", row.label, "BOTTOMLEFT", 0, -3)

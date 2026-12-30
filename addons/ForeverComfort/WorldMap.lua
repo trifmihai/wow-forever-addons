@@ -6,9 +6,9 @@ local WorldMap = {}
 addon.WorldMap = WorldMap
 
 Settings.RegisterCategory({
-    key = "worldMap",
-    name = "World Map",
-    description = "Helpers for the large map.",
+    key = "maps",
+    name = "Maps",
+    description = "Helpers for the world map.",
     icon = [[Interface\Icons\inv_misc_map02]],
     settings = {
         {
@@ -28,7 +28,7 @@ Settings.RegisterCategory({
             label = "Visible while moving",
             description = "0% hides the map.",
             parent = "mapFade",
-            min = 0, max = 100, step = 5, default = 50,
+            min = 0, max = 100, step = 5, default = 40,
         },
         {
             key = "mapStillOpacity",
