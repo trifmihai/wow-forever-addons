@@ -5,8 +5,6 @@ addon.Coexistence = Coexistence
 
 -- Add-ons that can fade the world map while moving.
 local MAP_FADERS = { "OneForAll", "OpenMap", "MapWise" }
--- Add-ons that can zoom the minimap out past the game's limit.
-local WIDE_MINIMAPS = { "OpenMap MiniMap", "Forever Minimap", "Overlook" }
 
 -- Compares names and titles, because a folder name can differ between releases.
 local function plain(text)
@@ -31,4 +29,3 @@ local function running(list)
 end
 
 function Coexistence.OtherMapFaders() return running(MAP_FADERS) end
-function Coexistence.OtherWideMinimaps() return running(WIDE_MINIMAPS) end

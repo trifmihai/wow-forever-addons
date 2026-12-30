@@ -9,13 +9,12 @@ Small helpers, each with its own on/off switch, in a window that uses the game's
 | Helper | What it does |
 | --- | --- |
 | Dim the map while moving | Choose how visible the world map is while you move and while you stand still. It is always fully visible under your mouse. |
-| Zoom the minimap out further | Keep scrolling out past the game's limit, up to a distance you choose. The wider view is drawn from the game's zone map, so it shows the land and you, but no tracking dots or other add-ons' pins. It is always round, so it does not fill a square minimap. |
 | Color the other person's whispers | Pick a color for the whispers you receive, normal and Battle.net, so they stand apart from yours. The game's chat settings can only change both together. |
 | Turn on ForeverLink | Turns the separate [ForeverLink](https://wowforeverlink.com) add-on on or off for this character. It is turned on once for each character; after that your choice stays. A change needs a reload, and the window offers one. |
 
-If OneForAll, OpenMap or MapWise is running, the map helper starts switched off, because they can fade the map too. Use only one of them for that. The minimap helper does the same next to OpenMap - MiniMap, Forever Minimap or Overlook.
+If OneForAll, OpenMap or MapWise is running, the map helper starts switched off, because they can fade the map too. Use only one of them for that.
 
-**Status:** 0.5.1, in early use. The [game test](docs/sources.md) is only partly done.
+**Status:** 0.6.0, in early use. The [game test](docs/sources.md) is only partly done.
 
 ## Install on Windows
 

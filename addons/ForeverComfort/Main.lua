@@ -11,7 +11,6 @@ events:SetScript("OnEvent", function(self, event, name)
         addon.Settings.Load(ForeverComfortDB)
     elseif event == "PLAYER_LOGIN" then
         addon.ForeverLink.Start(ForeverComfortCharDB)
-        addon.MinimapZoom.Start(Minimap, ForeverComfortCharDB)
         addon.WhisperColor.Start(ForeverComfortCharDB)
         -- Every add-on that loads at login is present now, so other map add-ons can be found.
         EventUtil.ContinueOnAddOnLoaded("Blizzard_WorldMap", function()

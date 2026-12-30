@@ -15,10 +15,6 @@ Checked on 2026-12-28 against [Blizzard's interface code](https://github.com/Get
 | `ReloadUI`, `InCombatLockdown` | `Blizzard_SharedXML/InterfaceUtil.lua`, `Blizzard_APIDocumentationGenerated/RestrictedActionsDocumentation.lua` | Same |
 | Button `UIPanelButtonTemplate` | `Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml` | Same |
 | Icon `inv_misc_enggizmos_19` | `Blizzard_Collections/Classic/Blizzard_Wardrobe.lua` | Same |
-| The minimap's zoom steps are fixed: an add-on can only pick one (`GetZoomLevels`, `SetZoom`) and read its reach (`C_Minimap.GetViewRadius`) | `Blizzard_Minimap/Mainline/Minimap.lua`, `Blizzard_APIDocumentationGenerated/MinimapFrameAPIDocumentation.lua`, `MinimapDocumentation.lua` | These functions are the same |
-| Laying a zone map over the minimap at the right scale, with its round mask | `Blizzard_HybridMinimap/Blizzard_HybridMinimap.lua` and `.xml` | Same |
-| Zone map tiles and explored areas, `GetPlayerMapPosition`, `GetMapWorldSize`, `GetMapRectOnMap` | `Blizzard_SharedMapDataProviders/MapExplorationDataProvider.lua`, `Blizzard_APIDocumentationGenerated/MapDocumentation.lua` | Same |
-| `GetPlayerFacing` (can be nil), `Interface\Minimap\MinimapArrow` | `Blizzard_APIDocumentationGenerated/PlayerScriptDocumentation.lua` | Same |
 | Whisper colors: `ChangeChatColor`, `ChatTypeInfo`, `UPDATE_CHAT_COLOR`. The chat settings change `WHISPER` and `WHISPER_INFORM` together, and the same for `BN_WHISPER` | `Blizzard_ChatFrame/Mainline/ChatConfigFrame.lua`, `Blizzard_ChatFrameBase/Mainline/ChatFrameOverrides.lua`, `Shared/ChatTypeInfoConstants.lua` | These parts are the same |
 | Color square `SettingsColorSwatchTemplate`, which opens `ColorPickerFrame` | `Blizzard_Settings_Shared/Blizzard_SettingControls.lua` and `.xml`, `Blizzard_ColorPickerFrame/Mainline/ColorPickerFrame.lua` | Same |
 | Icon `UI_Chat` | `Blizzard_Communities/CommunitiesFrame.xml` | Same |
@@ -31,5 +27,6 @@ Rules: [Blizzard's add-on policy](https://us.forums.blizzard.com/en/wow/t/ui-add
 | --- | --- | --- | --- |
 | 2026-12-28 | 0.1.0 | 1.60.1.71619 | Partial. The player reports that it works well. Screenshots show the window opening with the game's own look, and the map dimmed at the 50% setting, which is also the game's own level. |
 | 2026-12-29 | 0.4.0 | Not noted | Window look only. A screenshot shows the window open with the categories World Map, Minimap and Connections, a warning line and both map sliders, at 40% and 100%. The wider minimap itself is not confirmed. |
+| 2026-12-31 | 0.4.2 | Not noted | The minimap was black in a screenshot taken indoors or among buildings, with the wider minimap installed. The cause was not looked into. The player asked to remove that helper, so 0.6.0 no longer has it. |
 
 Still to check: a setting other than 50%, combat, `taint.log`, the profiler numbers and uninstalling in the real game.

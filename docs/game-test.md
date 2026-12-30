@@ -37,15 +37,7 @@ Do this once with OneForAll on, then once with it off.
    - Turn it on again, but start a fight before reloading. The button is grey until the fight ends.
    - In the game's AddOns list, another character still has its own setting.
    - Without ForeverLink installed, the switch is grey and says so.
-9. Open **Maps**. The world map and minimap helpers are both there, all their lines fit, and the settings from before an update are kept.
-   Then check the wider minimap outdoors, with other minimap add-ons off:
-   - Scroll out to the game's limit, then keep scrolling. The view grows in steps up to the slider's limit, and the round border stays on top.
-   - Compare it with the world map: you are in the same place, the arrow points the right way, and it follows you smoothly while you run.
-   - Tracking dots and pins from other add-ons are hidden, not shown in the wrong place. Buttons around the edge still work.
-   - Scroll in again. The game's own minimap and its dots return.
-   - Cross a zone border, enter a building, then a dungeon. Nothing is black for more than a moment, and the dungeon shows the game's own minimap.
-   - Fight while it is zoomed out, then `/reload`. It comes back at the same zoom.
-   - Turn on Rotate Minimap in Edit Mode. The game's own minimap returns, and the window says why.
+9. After an update from 0.4 or 0.5, the minimap is the game's own again, also inside buildings, and the world map settings are kept.
 10. Check **Messages**, with normal and Battle.net whispers:
     - Send and receive a whisper. The other person's is blue, yours keeps its color. Lines already in the chat window change too.
     - Click the color square. The game's color picker opens in front of the window. The chat changes while you drag, Okay keeps the color and Cancel brings the old one back.
