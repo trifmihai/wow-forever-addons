@@ -21,6 +21,7 @@ local function newFrame()
     function frame:Show() self.shown = true end
     function frame:Hide() self.shown = false end
     function frame:IsShown() return self.shown end
+    function frame.RegisterEvent() end
     function frame:SetScript(name, handler) self.scripts[name] = handler end
     function frame:HookScript(name, handler) self.scripts[name] = handler end
     function frame:SetAlpha(alpha) self.alpha = alpha end
@@ -69,6 +70,23 @@ local function start(options)
         table.insert(game.frames, frame)
         return frame
     end
+    -- The game's chat colours. Every change is announced, and a timer of 0 runs on the next frame.
+    game.timers, game.colors = {}, options.colors or {}
+    for name, red in pairs({ WHISPER = 1, WHISPER_INFORM = 1, BN_WHISPER = 0, BN_WHISPER_INFORM = 0 }) do
+        game.colors[name] = game.colors[name] or { r = red, g = 0.5, b = 1 }
+    end
+    ChatTypeInfo = game.colors
+    ChangeChatColor = function(name, r, g, b)
+        game.colors[name] = { r = r, g = g, b = b }
+        game.colorChanges = (game.colorChanges or 0) + 1
+        if game.chatEvents then game.chatEvents.scripts.OnEvent(game.chatEvents, "UPDATE_CHAT_COLOR", name, r, g, b) end
+    end
+    C_Timer = { After = function(_, callback) table.insert(game.timers, callback) end }
+    function game:nextFrame()
+        local timers = self.timers
+        self.timers = {}
+        for _, callback in ipairs(timers) do callback() end
+    end
     hooksecurefunc = function(object, method, hook)
         local original = object[method]
         object[method] = function(...)
@@ -78,7 +96,7 @@ local function start(options)
     end
 
     game.addon = {}
-    for _, file in ipairs({ "Settings", "Coexistence", "Fade", "WorldMap", "MinimapZoom", "ForeverLink" }) do
+    for _, file in ipairs({ "Settings", "Coexistence", "Fade", "WorldMap", "MinimapZoom", "WhisperColor", "ForeverLink" }) do
         assert(loadfile(folder .. file .. ".lua"))("ForeverComfort", game.addon)
     end
     game.saved = options.saved or {}
@@ -484,10 +502,61 @@ end)
 
 test("both map helpers share the Maps category", function()
     local categories = start({}).addon.Settings.categories
-    assert(#categories == 2 and categories[1].name == "Maps" and categories[2].name == "Connections")
+    assert(#categories == 3 and categories[1].name == "Maps" and categories[3].name == "Connections")
     local keys = {}
     for _, setting in ipairs(categories[1].settings) do table.insert(keys, setting.key) end
     assert(table.concat(keys, " ") == "mapFade mapMovingOpacity mapStillOpacity minimapWide minimapReach")
+end)
+
+local function chat(options)
+    local game = start(options)
+    game.characterSaved = (options or {}).characterSaved or {}
+    game.addon.WhisperColor.Start(game.characterSaved)
+    game.chatEvents = game.frames[#game.frames]
+    return game
+end
+local function isBlue(color) return color.r == 0.3 and color.g == 0.65 and color.b == 1 end
+
+test("whispers you send are blue, and those you receive keep their colour", function()
+    local colors = chat().colors
+    assert(isBlue(colors.WHISPER_INFORM) and isBlue(colors.BN_WHISPER_INFORM))
+    assert(colors.WHISPER.r == 1 and colors.BN_WHISPER.r == 0)
+end)
+
+test("switching the blue off gives both sides the same colour again", function()
+    local game = chat()
+    game.addon.Settings.Set("whisperSentBlue", false)
+    assert(game.colors.WHISPER_INFORM.r == 1 and game.colors.BN_WHISPER_INFORM.r == 0)
+    assert(game.characterSaved.whisperSentBlue == nil)
+end)
+
+test("the blue is undone on a character that still has it, and left alone on one that never did", function()
+    local off = { whisperSentBlue = false }
+    local blue = { r = 0.3, g = 0.65, b = 1 }
+    local game = chat({ saved = off, characterSaved = { whisperSentBlue = true }, colors = { WHISPER_INFORM = blue } })
+    assert(game.colors.WHISPER_INFORM.r == 1)
+    game = chat({ saved = off, colors = { WHISPER_INFORM = { r = 0.9, g = 0, b = 0 } } })
+    assert(game.colors.WHISPER_INFORM.r == 0.9 and not game.colorChanges, "the player's own colour")
+end)
+
+test("waits for the game's colours when they are not there yet", function()
+    local waiting = { whisperSentBlue = true }
+    local game = chat({ saved = { whisperSentBlue = false }, characterSaved = waiting, colors = { WHISPER = {} } })
+    assert(not game.colorChanges and game.characterSaved.whisperSentBlue)
+    ChangeChatColor("WHISPER", 1, 0.5, 1)
+    game:nextFrame()
+    assert(game.colors.WHISPER_INFORM.r == 1 and not game.characterSaved.whisperSentBlue)
+end)
+
+test("a new whisper colour in the chat settings only changes the received side", function()
+    local game = chat()
+    ChangeChatColor("WHISPER", 0, 1, 0)
+    ChangeChatColor("WHISPER_INFORM", 0, 1, 0)
+    game:nextFrame()
+    assert(game.colors.WHISPER.g == 1 and isBlue(game.colors.WHISPER_INFORM))
+    assert(#game.timers == 0, "and then it rests")
+    ChangeChatColor("WHISPER_INFORM", 1, 0, 0)
+    assert(#game.timers == 0, "another add-on's choice is not fought")
 end)
 
 test("the wider minimap starts off next to another add-on that does it, but not next to OpenMap itself", function()
@@ -597,16 +666,16 @@ test("the window opens, searches, switches and closes", function()
     for _, object in ipairs(created) do
         if object.scripts.OnClick and not object.template then table.insert(categories, object) end
     end
-    categories[2].scripts.OnClick(categories[2])
+    categories[3].scripts.OnClick(categories[3])
     assert(shows("Connections"), "switches category")
     local icons = 0
     for _, object in ipairs(created) do
-        if object.texture == game.addon.Settings.categories[2].icon then icons = icons + 1 end
+        if object.texture == game.addon.Settings.categories[3].icon then icons = icons + 1 end
     end
     assert(icons == 2, "the heading shows the category's own icon")
     local reload = find("UIPanelButtonTemplate")[1]
     assert(reload.shown and reload.enabled, "offers a reload")
-    assert(shows("1/2") and shows("1/1"), "counts both categories")
+    assert(shows("1/2") and shows("1/1"), "counts each category")
     game.combat = true
     reload.scripts.OnClick(reload)
     window.scripts.OnEvent(window, "PLAYER_REGEN_DISABLED")
@@ -616,7 +685,7 @@ test("the window opens, searches, switches and closes", function()
     assert(reload.enabled)
     reload.scripts.OnClick(reload)
     assert(game.reloads == 1, "reloads on a click")
-    find("SettingsCheckboxTemplate")[3].callbacks[1](nil, false)
+    find("SettingsCheckboxTemplate")[4].callbacks[1](nil, false)
     assert(link.on.me == false and not reload.shown, "off again, so nothing to reload")
     assert(ForeverComfortDB.foreverLink == nil, "no second copy of the state")
 

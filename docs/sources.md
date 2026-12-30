@@ -19,6 +19,8 @@ Checked on 2026-12-28 against [Blizzard's interface code](https://github.com/Get
 | Laying a zone map over the minimap at the right scale, with its round mask | `Blizzard_HybridMinimap/Blizzard_HybridMinimap.lua` and `.xml` | Same |
 | Zone map tiles and explored areas, `GetPlayerMapPosition`, `GetMapWorldSize`, `GetMapRectOnMap` | `Blizzard_SharedMapDataProviders/MapExplorationDataProvider.lua`, `Blizzard_APIDocumentationGenerated/MapDocumentation.lua` | Same |
 | `GetPlayerFacing` (can be nil), `Interface\Minimap\MinimapArrow` | `Blizzard_APIDocumentationGenerated/PlayerScriptDocumentation.lua` | Same |
+| Whisper colors: `ChangeChatColor`, `ChatTypeInfo`, `UPDATE_CHAT_COLOR`. The chat settings change `WHISPER` and `WHISPER_INFORM` together, and the same for `BN_WHISPER` | `Blizzard_ChatFrame/Mainline/ChatConfigFrame.lua`, `Blizzard_ChatFrameBase/Mainline/ChatFrameOverrides.lua`, `Shared/ChatTypeInfoConstants.lua` | These parts are the same |
+| Icon `UI_Chat` | `Blizzard_Communities/CommunitiesFrame.xml` | Same |
 
 Rules: [Blizzard's add-on policy](https://us.forums.blizzard.com/en/wow/t/ui-add-on-development-policy/24534).
 

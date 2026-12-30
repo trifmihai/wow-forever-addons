@@ -14,7 +14,7 @@ These describe the window as it is built today. Follow them for every new helper
 - The file declares its settings with `Settings.RegisterCategory`. The window draws itself from that.
 - `Window.lua` never names a helper. It only knows kinds of control.
 - Use an existing category when the player would look there for it. To join one, register the same `key` with only `settings`.
-- Add a category when nothing fits. Name it after the part of the game, in one or two words: Maps, Connections. The world map and the minimap share Maps.
+- Add a category when nothing fits. Name it after the part of the game, in one or two words: Maps, Messages, Connections. The world map and the minimap share Maps.
 - Give a new category a one-line description and an icon that Blizzard's own code uses, in the form `Interface\Icons\name`.
 
 ## Which control
